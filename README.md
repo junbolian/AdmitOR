@@ -41,15 +41,22 @@ three-family certificates by source, before and after data verification.
 ## What the paper shows
 
 - **Error model.** The error rate of an agreement certificate equals the share of data errors up to
-  the odds of a modeling error that all agreeing programs share. Adding model families lowers the
-  second term geometrically and leaves the first in place. Agreement on resampled instances removes
-  no data error, and additional programs from the same families raise the odds of a shared error.
+  the odds of a modeling error that all agreeing programs share. Adding model families lowers a
+  bound on the second term geometrically and leaves the first in place. Agreement on resampled
+  instances does not distinguish data errors from correct certificates, and additional programs
+  from the same families raise the odds of a shared error.
 - **Audit.** On 740 problems with generated texts, three-family agreement issues 587 certificates,
   and 63 of them miss the benchmark label. Every miss was checked against the problem text. None is a
   shared modeling error. In 30, the programs agree on extracted data that the text does not support.
-  The other 33 are defects of the benchmark texts and labels.
+  The other 33 are defects of the benchmark texts and labels. In a random sample of 100 of the 524
+  certificates that match the label, every certified value is the optimum of the stated problem.
 - **Data verification.** A check of the extracted data by the two other families withdraws all 30,
   including all seven on 200 problems that were drawn after the rule had been set.
+- **A fourth family.** With one program per problem from a fourth model family (Grok 4.7, family D), the
+  share of data errors is between 4.9% and 5.2% in every combination of three families, and the
+  fourth family returns the certified value on 29 of the 30 certificates with a data error. The
+  three combinations that contain family A have no shared modeling error. The combination of
+  families B, C, and D has two.
 - **Human-written texts.** On IndustryOR and Mamo ComplexLP, three-family agreement reaches a label
   precision of 0.55 on the published releases and 0.95 on the releases with corrected texts and
   answers. The three families share a modeling error only where a text leaves a decision open: on 26
@@ -74,7 +81,7 @@ Coverage / label precision ± binomial standard error.
 | Three families, verified | 0.681 / 0.930 ± 0.018 | 0.730 / 0.925 ± 0.022 | 0.673 / 0.980 ± 0.014 | 0.716 / 0.926 ± 0.032 |
 
 Family A is DeepSeek-V4-Flash (it also extracts the data), family B is GPT-6.1 Sol, and family C is
-Claude Sonnet 5.5. Label precision understates the precision of the certifier here, because most
+Claude Sonnet 5.5. Family D, Grok 4.7, is used only in the comparison of family combinations. Label precision understates the precision of the certifier here, because most
 remaining label misses are benchmark defects (see the [audit](artifacts/v2/audit/AUDIT.md)).
 
 ![Outcome of data verification per set](figures/fig2_verification_outcome.png)
@@ -126,6 +133,8 @@ Both commands read `artifacts/v2/` only and need no key.
 ```bash
 python scripts/paper_tables.py
 python scripts/make_figures.py
+python scripts/family_d_tables.py        # combinations with the fourth family
+python scripts/family_dependence.py      # pairs of families, second programs per family
 ```
 
 ## Run the certifier
@@ -147,7 +156,8 @@ AdmitOR/
 ├── scripts/          certification, data verification, tables, figures, and earlier analyses
 ├── artifacts/v2/     run records of this version: per-problem extractions, programs,
 │                     values, verification replies, audit, tables, downstream results;
-│                     humanbench/ and optimind/ hold the runs on human-written texts
+│                     humanbench/ and optimind/ hold the runs on human-written texts,
+│                     family_d/ the programs and values of the fourth family
 ├── figures/          figures of the paper (PDF and PNG)
 ├── datasets/         third-party benchmarks and corrected releases (see datasets/README.md)
 ├── patches/          changes to the OptSkills host as unified diffs

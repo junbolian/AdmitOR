@@ -48,6 +48,8 @@ Absolute local paths inside solver error messages are replaced by `<PATH>/`.
 | `tables/` | every table as CSV and Markdown, written by `scripts/paper_tables.py` (`t1` to `t8`, `t2_audit_list.csv`, `misses_2of3_only.md`) and `scripts/rules_compare.py` (`rules_compare.*`); `t6_downstream_4bench`, `t6_paired_4bench`, `t6_pairwise_4bench.csv`, `t6_released_4bench.csv` and `t6_differences_4bench.md` give Table 6 over the four evaluation benchmarks IndustryOR, Mamo.Complex, OptMATH-Bench and OptiBench (1,082 items), also written by `scripts/paper_tables.py`; `library_diagnostics.md` is a copy of `downstream/library_diagnostics.md` | Figures 1 and 2 (`t1_rules.csv`, `t2_audit.csv`) |
 | `audit/audit_classes.csv` | every audited label miss: set, identifier, class (D, P, B, T, U, E, M), agreement (`three` or `two_only`) | Tables 2, 8, Figures 1 and 2 |
 | `audit/AUDIT.md` | class definitions, every audited problem with certified value, label, class, agreement and evidence, and the review of the 40 label-matching certificates that data verification withdraws | Figures 1 and 2 |
+| `audit/AUDIT_label_matching_sample.md`, `audit/label_matching_sample.csv` | audit of a random sample of 100 of the 524 three-family certificates that match the label: how the sample was drawn, what was checked, and one row per certificate with `set`, `sample_id`, `rank`, `verdict` and `note` | text |
+| `tables/family_dependence/` | `pairs.csv`: agreement, coverage and label precision of each pair of families A, B, C on OptMATH and NANO-CO; `second_programs.csv`: in the `_k2` sets, how often a wrong value of a first program is repeated by the second program of the same family and by a program of another family; written by `python scripts/family_dependence.py --out artifacts/v2/tables/family_dependence` | text |
 | `downstream/per_item.csv` | one row per evaluation item and pass: configuration, pass, benchmark, item identifier, prediction, label, match (`round_aware`), selected skill | Table 6 |
 | `downstream/admitted_attempts.csv` | one row per attempt of the 295 OptMATH problems: result, label match under the host rule and under `round_aware`, and for each of ten arms whether the arm admits it | Tables 5, 6c |
 | `downstream/libraries.csv`, `library_skills.csv` | size of each learned library and, per skill, the problems it was built from | Table 6c, `library_diagnostics.md` |
@@ -59,6 +61,22 @@ The configurations of `downstream/` are the libraries built from the arms `panel
 `vote`, `runsok` and `gt`, the host without a learned library (`nolib`), and the host's released library
 (`released`; build data as described in the host README, no build record). The host itself and the text of
 its skill libraries are not redistributed; the changes made to the host are in `patches/`.
+
+## Fourth model family
+
+Family D is Grok 4.7. It writes one program per problem of `optmath_295`, `optmath_200`, `nanoco_150` and
+`nanoco_95` with the program prompt of family A (the problem text and the names and meanings of the parameters in `spec.json`),
+temperature 0 and an output limit of 32,000 tokens. The program is solved at the stated instance. A program that
+does not return an optimal value is sent back once with its solver status for a corrected script. Family D is used
+only in the comparison of family combinations; it does not enter the certifier or the tables above.
+
+| Folder / file | Content | Rebuild |
+|---|---|---|
+| `family_d/<set>/runs/<id>/D-direct.py` | the final program of family D | none (record) |
+| `family_d/<set>/runs/<id>/D-direct.result.json` | `value` and `status` (`optimal`, `failure`, `no optimal value`) at the stated instance, `attempts` (requests for the program), `revised` (whether the corrected script is used), and `input_tokens`, `output_tokens`, `thinking_tokens` over these requests (thinking tokens are part of the output tokens) | none (record) |
+| `family_d/<set>/runs/<id>/D-direct.reply.json`, `D-direct.revision.json` | the reply that produced the program and, for the 66 revised programs, the reply with the corrected script: response model, finish reason, reply text, tokens | none (record) |
+| `family_d/values.csv` | one row per problem: label, values of families A, B, C and D at the stated instance, and the fields of `D-direct.result.json` | none |
+| `family_d/tables/` | `d1_single` (each family alone), `d2_combinations` (ABC, ABD, ACD, BCD, ABCD: certificates, label misses per audit class, data errors, and the same after data verification), `d3_pairs`, `d4_class_m` (the problems with a shared modeling error), `d5_data_errors` (whether family D returns the value of each certificate with a data error), as CSV and Markdown | `python scripts/family_d_tables.py` |
 
 ## Runs on human-written texts
 

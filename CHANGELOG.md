@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.2.0
+
+- Fourth model family: one program per problem from Grok 4.7 (family D) on the 740 problems of the four sets, with the prompt of family A. `artifacts/v2/family_d/` holds the programs, replies, values, and tables; `scripts/family_d_tables.py` rebuilds the tables. Every combination of three families has a share of data errors between 4.9% and 5.2%. The combinations that contain family A have no shared modeling error, and the combination of B, C, and D has two.
+- Audit of a random sample of 100 of the 524 three-family certificates that match the label: every certified value is the optimum of the stated problem (`artifacts/v2/audit/AUDIT_label_matching_sample.md`, `label_matching_sample.csv`).
+- `scripts/family_dependence.py`: agreement of each pair of families, and how often a second program of the same family repeats a wrong value.
+- README: results of the fourth family and of the sample audit; corrected description of resampled agreement.
+
 ## v2.1.1
 
 - Stored replies that were error pages of the API relay, returned with HTTP status 200 instead of a model reply, are requested again under the retry rule. Sixteen programs of family A are regenerated, and every later step of these problems is rerun. Over the four sets of the paper, three-family agreement issues 587 certificates (was 586); after data verification, 516 remain, as before.
