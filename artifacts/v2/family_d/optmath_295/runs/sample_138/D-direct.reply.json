@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_138",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply_demand = params[\"supply_demand\"]\n    costs = params[\"costs\"]\n    capacities = params[\"capacities\"]\n    n = 6\n    I = range(n)\n    arcs = [(i, j) for i in I for j in I if i != j]\n    cost = {}\n    cap = {}\n    for i in I:\n        dests = [j for j in I if j != i]\n        for k, j in enumerate(dests):\n            cost[(i, j)] = costs[i][k]\n            cap[(i, j)] = capacities[i][k]\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(arcs, domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(\n        expr=sum(cost[i, j] * model.flow[i, j] for (i, j) in arcs),\n        sense=pyo.minimize,\n    )\n    def balance_rule(mod, k):\n        inflow = sum(mod.flow[i, k] for i in I if i != k)\n        outflow = sum(mod.flow[k, j] for j in I if j != k)\n        return inflow - outflow == supply_demand[k]\n    model.balance = pyo.Constraint(I, rule=balance_rule)\n    def capacity_rule(mod, i, j):\n        return mod.flow[i, j] <= cap[i, j]\n    model.capacity = pyo.Constraint(arcs, rule=capacity_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4696,
+ "output_tokens": 4606,
+ "thinking_tokens": 4157
+}

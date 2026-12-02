@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_168",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    participant_interest = params[\"participant_interest\"]\n    max_assignments_per_participant = params[\"max_assignments_per_participant\"]\n    max_assignments_per_car = params[\"max_assignments_per_car\"]\n\n    model = pyo.ConcreteModel()\n    participants = range(5)\n    cars = range(4)\n\n    model.x = pyo.Var(participants, cars, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(model.x[p, c] for p in participants for c in cars),\n        sense=pyo.maximize,\n    )\n\n    def interest_rule(mdl, p, c):\n        return mdl.x[p, c] <= participant_interest[p][c]\n\n    model.interest_con = pyo.Constraint(participants, cars, rule=interest_rule)\n\n    def participant_cap_rule(mdl, p):\n        return sum(mdl.x[p, c] for c in cars) <= max_assignments_per_participant\n\n    model.participant_cap = pyo.Constraint(participants, rule=participant_cap_rule)\n\n    def car_cap_rule(mdl, c):\n        return sum(mdl.x[p, c] for p in participants) <= max_assignments_per_car\n\n    model.car_cap = pyo.Constraint(cars, rule=car_cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3911,
+ "output_tokens": 3550,
+ "thinking_tokens": 3135
+}

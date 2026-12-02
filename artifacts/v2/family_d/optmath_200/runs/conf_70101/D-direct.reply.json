@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_70101",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    N = [0, 1, 2, 3, 4]\n    model.x = pyo.Var(N, domain=pyo.Binary)\n    arcs = [(i, j) for i in N for j in N if i != j]\n    model.y = pyo.Var(arcs, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(params[f\"pair_score_{i}_{j}\"] * model.y[i, j] for i, j in arcs),\n        sense=pyo.maximize,\n    )\n    model.card = pyo.Constraint(expr=sum(model.x[i] for i in N) == 2)\n\n    def ub_i(m, i, j):\n        return m.y[i, j] <= m.x[i]\n\n    model.ub_i = pyo.Constraint(arcs, rule=ub_i)\n\n    def ub_j(m, i, j):\n        return m.y[i, j] <= m.x[j]\n\n    model.ub_j = pyo.Constraint(arcs, rule=ub_j)\n\n    def lb(m, i, j):\n        return m.y[i, j] >= m.x[i] + m.x[j] - 1\n\n    model.lb = pyo.Constraint(arcs, rule=lb)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4461,
+ "output_tokens": 4388,
+ "thinking_tokens": 3965
+}

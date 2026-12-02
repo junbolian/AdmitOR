@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_TP_easy_206",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    arc_capacity = params[\"arc_capacity\"]\n    arc_cost = params[\"arc_cost\"]\n\n    model = pyo.ConcreteModel()\n\n    S = [0, 1, 2]\n    D = [3, 4, 5, 6]\n    arcs = [(i, j) for i in S for j in D]\n\n    cap = {}\n    cost = {}\n    for idx, (i, j) in enumerate(arcs):\n        cap[i, j] = arc_capacity[idx]\n        cost[i, j] = arc_cost[idx]\n\n    model.flow = pyo.Var(arcs, domain=pyo.NonNegativeReals)\n\n    def capacity_rule(mdl, i, j):\n        return mdl.flow[i, j] <= cap[i, j]\n    model.capacity_con = pyo.Constraint(arcs, rule=capacity_rule)\n\n    def supply_balance(mdl, i):\n        return sum(mdl.flow[i, j] for j in D) == supply[S.index(i)]\n    model.supply_con = pyo.Constraint(S, rule=supply_balance)\n\n    def demand_balance(mdl, j):\n        return sum(mdl.flow[i, j] for i in S) == demand[D.index(j)]\n    model.demand_con = pyo.Constraint(D, rule=demand_balance)\n\n    model.objective = pyo.Objective(\n        expr=sum(cost[i, j] * model.flow[i, j] for (i, j) in arcs),\n        sense=pyo.minimize,\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or solver failed\"}\n```",
+ "input_tokens": 4577,
+ "output_tokens": 2992,
+ "thinking_tokens": 2507
+}

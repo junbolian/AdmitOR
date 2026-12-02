@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_180664",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    cities = [0, 1, 2, 3, 4]\n    others = [1, 2, 3, 4]\n    dist = {(i, j): params[f\"dist_{i}_{j}\"] for i in cities for j in cities if i != j}\n    model.x = pyo.Var([(i, j) for i in cities for j in cities if i != j], domain=pyo.Binary)\n    u_min = params[\"u_min\"]\n    u_max = params[\"u_max\"]\n    model.u = pyo.Var(others, bounds=(u_min, u_max))\n    M = u_max - u_min + 1\n\n    model.obj = pyo.Objective(\n        expr=sum(dist[i, j] * model.x[i, j] for i in cities for j in cities if i != j),\n        sense=pyo.minimize,\n    )\n\n    def out_rule(m, i):\n        return sum(m.x[i, j] for j in cities if j != i) == 1\n    model.out_degree = pyo.Constraint(cities, rule=out_rule)\n\n    def in_rule(m, j):\n        return sum(m.x[i, j] for i in cities if i != j) == 1\n    model.in_degree = pyo.Constraint(cities, rule=in_rule)\n\n    def seq_lb(m, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return m.u[j] >= m.u[i] + 1 - M * (1 - m.x[i, j])\n    model.seq_lower = pyo.Constraint(others, others, rule=seq_lb)\n\n    def seq_ub(m, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return m.u[j] <= m.u[i] + 1 + M * (1 - m.x[i, j])\n    model.seq_upper = pyo.Constraint(others, others, rule=seq_ub)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4417,
+ "output_tokens": 7329,
+ "thinking_tokens": 6730
+}

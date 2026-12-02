@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_104858",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    revenue = params[\"revenue\"]\n    demand = params[\"demand\"]\n    flight_capacity = params[\"flight_capacity\"]\n\n    model = pyo.ConcreteModel()\n    packages = range(17)\n    model.x = pyo.Var(packages, domain=pyo.NonNegativeIntegers)\n\n    def demand_rule(mod, p):\n        return mod.x[p] <= demand[p]\n    model.demand_con = pyo.Constraint(packages, rule=demand_rule)\n\n    leg_pkgs = [\n        [0, 1, 5, 6, 11, 15, 16],\n        [1, 8, 16],\n        [0, 2, 3, 8, 11, 16],\n        [4, 5, 6, 7, 13, 16],\n        [1, 2, 4, 5, 6, 8, 11, 12, 13],\n    ]\n\n    def flight_rule(mod, ell):\n        return sum(mod.x[p] for p in leg_pkgs[ell]) <= flight_capacity[ell]\n    model.flight_con = pyo.Constraint(range(5), rule=flight_rule)\n\n    def obj_rule(mod):\n        return sum(revenue[p] * mod.x[p] for p in packages)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4758,
+ "output_tokens": 3290,
+ "thinking_tokens": 2858
+}

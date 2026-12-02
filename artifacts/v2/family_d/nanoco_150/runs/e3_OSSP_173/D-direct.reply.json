@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_OSSP_173",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    proc = params[\"processing_times\"]\n    n = 3\n    model = pyo.ConcreteModel()\n    model.Jobs = pyo.RangeSet(0, n - 1)\n    model.Machs = pyo.RangeSet(0, n - 1)\n    model.p = pyo.Param(model.Jobs, model.Machs, initialize=lambda mo, j, k: proc[j][k])\n    bigM = sum(proc[j][k] for j in range(n) for k in range(n))\n    model.start = pyo.Var(model.Jobs, model.Machs, within=pyo.NonNegativeReals)\n    model.makespan = pyo.Var(within=pyo.NonNegativeReals)\n    model.JobPairs = pyo.Set(dimen=2, initialize=[(j, k) for j in range(n) for k in range(n) if j < k])\n    model.MachPairs = pyo.Set(dimen=2, initialize=[(a, b) for a in range(n) for b in range(n) if a < b])\n    model.job_before = pyo.Var(model.JobPairs, model.Machs, within=pyo.Binary)\n    model.mach_before = pyo.Var(model.Jobs, model.MachPairs, within=pyo.Binary)\n    model.obj = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n\n    def makespan_rule(mo, j, k):\n        return mo.makespan >= mo.start[j, k] + mo.p[j, k]\n    model.makespan_con = pyo.Constraint(model.Jobs, model.Machs, rule=makespan_rule)\n\n    def mach_prec1(mo, j, k, r):\n        return mo.start[k, r] >= mo.start[j, r] + mo.p[j, r] - bigM * (1 - mo.job_before[j, k, r])\n    model.mach_prec1 = pyo.Constraint(model.JobPairs, model.Machs, rule=mach_prec1)\n\n    def mach_prec2(mo, j, k, r):\n        return mo.start[j, r] >= mo.start[k, r] + mo.p[k, r] - bigM * mo.job_before[j, k, r]\n    model.mach_prec2 = pyo.Constraint(model.JobPairs, model.Machs, rule=mach_prec2)\n\n    def job_prec1(mo, j, a, b):\n        return mo.start[j, b] >= mo.start[j, a] + mo.p[j, a] - bigM * (1 - mo.mach_before[j, a, b])\n    model.job_prec1 = pyo.Constraint(model.Jobs, model.MachPairs, rule=job_prec1)\n\n    def job_prec2(mo, j, a, b):\n        return mo.start[j, a] >= mo.start[j, b] + mo.p[j, b] - bigM * mo.mach_before[j, a, b]\n    model.job_prec2 = pyo.Constraint(model.Jobs, model.MachPairs, rule=job_prec2)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 3975,
+ "output_tokens": 8096,
+ "thinking_tokens": 7232
+}

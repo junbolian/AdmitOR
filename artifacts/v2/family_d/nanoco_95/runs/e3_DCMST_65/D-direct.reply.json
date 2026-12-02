@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_DCMST_65",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n = int(params[\"num_nodes\"])\n    max_degree = params[\"max_degree\"]\n    cost_flat = params[\"cost_matrix\"]\n    cost = [[float(cost_flat[i * n + j]) for j in range(n)] for i in range(n)]\n\n    model = pyo.ConcreteModel()\n    edge_list = [(i, j) for i in range(n) for j in range(i + 1, n)]\n    model.edges = pyo.Set(initialize=edge_list, dimen=2)\n    model.x = pyo.Var(model.edges, domain=pyo.Binary)\n    model.f = pyo.Var(model.edges, domain=pyo.Reals)\n\n    def obj_rule(mod):\n        return sum(cost[i][j] * mod.x[i, j] for (i, j) in edge_list)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def num_edges_rule(mod):\n        return sum(mod.x[i, j] for (i, j) in edge_list) == n - 1\n    model.num_edges = pyo.Constraint(rule=num_edges_rule)\n\n    def degree_rule(mod, v):\n        return sum(mod.x[i, j] for (i, j) in edge_list if i == v or j == v) <= max_degree\n    model.degree_con = pyo.Constraint(range(n), rule=degree_rule)\n\n    M = n - 1\n    def cap_upper_rule(mod, i, j):\n        return mod.f[i, j] <= M * mod.x[i, j]\n    model.cap_upper = pyo.Constraint(model.edges, rule=cap_upper_rule)\n\n    def cap_lower_rule(mod, i, j):\n        return mod.f[i, j] >= -M * mod.x[i, j]\n    model.cap_lower = pyo.Constraint(model.edges, rule=cap_lower_rule)\n\n    def balance_rule(mod, v):\n        net_out = sum(mod.f[v, j] for j in range(v + 1, n)) + sum(-mod.f[i, v] for i in range(v))\n        if v == 0:\n            return net_out == n - 1\n        else:\n            return net_out == -1\n    model.balance = pyo.Constraint(range(n), rule=balance_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4843,
+ "output_tokens": 8754,
+ "thinking_tokens": 8055
+}

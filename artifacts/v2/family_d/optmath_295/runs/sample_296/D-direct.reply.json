@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_296",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    preferences = params[\"preferences\"]\n    n_participants = 6\n    n_cars = 6\n\n    model = pyo.ConcreteModel()\n    model.participants = pyo.RangeSet(0, n_participants - 1)\n    model.cars = pyo.RangeSet(0, n_cars - 1)\n    model.x = pyo.Var(model.participants, model.cars, domain=pyo.Binary)\n\n    def pref_rule(mdl, i, j):\n        return mdl.x[i, j] <= preferences[i][j]\n    model.pref_con = pyo.Constraint(model.participants, model.cars, rule=pref_rule)\n\n    def part_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in mdl.cars) <= 1\n    model.part_con = pyo.Constraint(model.participants, rule=part_rule)\n\n    def car_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in mdl.participants) <= 1\n    model.car_con = pyo.Constraint(model.cars, rule=car_rule)\n\n    def obj_rule(mdl):\n        return sum(mdl.x[i, j] for i in mdl.participants for j in mdl.cars)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4439,
+ "output_tokens": 2474,
+ "thinking_tokens": 2048
+}

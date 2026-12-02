@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_CFLP_43",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    installation_cost = params[\"installation_cost\"]\n    volume_capacity = params[\"volume_capacity\"]\n    customer_demand = params[\"customer_demand\"]\n    delivery_cost_matrix = params[\"delivery_cost_matrix\"]\n    locker_coordinates_x = params[\"locker_coordinates_x\"]\n    locker_coordinates_y = params[\"locker_coordinates_y\"]\n    customer_coordinates_x = params[\"customer_coordinates_x\"]\n    customer_coordinates_y = params[\"customer_coordinates_y\"]\n\n    n_cust = len(customer_demand)\n    n_lock = len(installation_cost)\n\n    model = pyo.ConcreteModel()\n    model.customers = pyo.RangeSet(0, n_cust - 1)\n    model.lockers = pyo.RangeSet(0, n_lock - 1)\n\n    model.open_locker = pyo.Var(model.lockers, domain=pyo.Binary)\n    model.serve = pyo.Var(model.customers, model.lockers, domain=pyo.Binary)\n\n    model.total_cost = pyo.Objective(\n        expr=(\n            sum(installation_cost[j] * model.open_locker[j] for j in model.lockers)\n            + sum(\n                delivery_cost_matrix[i][j] * model.serve[i, j]\n                for i in model.customers\n                for j in model.lockers\n            )\n        ),\n        sense=pyo.minimize,\n    )\n\n    def single_source_rule(mod, i):\n        return sum(mod.serve[i, j] for j in mod.lockers) == 1\n\n    model.single_source = pyo.Constraint(model.customers, rule=single_source_rule)\n\n    def capacity_rule(mod, j):\n        return (\n            sum(customer_demand[i] * mod.serve[i, j] for i in mod.customers)\n            <= volume_capacity[j] * mod.open_locker[j]\n        )\n\n    model.capacity_limit = pyo.Constraint(model.lockers, rule=capacity_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4765,
+ "output_tokens": 4453,
+ "thinking_tokens": 3882
+}

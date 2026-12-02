@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_TSP_easy_212",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    distance_matrix = params[\"distance_matrix\"]\n    coordinates = params[\"coordinates\"]\n    num_nodes = params[\"num_nodes\"]\n    n = num_nodes\n    nodes = list(range(n))\n\n    model = pyo.ConcreteModel()\n\n    model.x = pyo.Var(nodes, nodes, domain=pyo.Binary)\n\n    def no_loop_rule(m, i):\n        return m.x[i, i] == 0\n    model.no_loop = pyo.Constraint(nodes, rule=no_loop_rule)\n\n    def leave_rule(m, i):\n        return sum(m.x[i, j] for j in nodes if j != i) == 1\n    model.leave = pyo.Constraint(nodes, rule=leave_rule)\n\n    def enter_rule(m, j):\n        return sum(m.x[i, j] for i in nodes if i != j) == 1\n    model.enter = pyo.Constraint(nodes, rule=enter_rule)\n\n    model.u = pyo.Var(nodes, bounds=(0, n - 1))\n\n    def mtz_rule(m, i, j):\n        if i == 0 or j == 0 or i == j:\n            return pyo.Constraint.Skip\n        return m.u[i] - m.u[j] + n * m.x[i, j] <= n - 1\n    model.mtz_con = pyo.Constraint(nodes, nodes, rule=mtz_rule)\n\n    model.u[0].fix(0)\n\n    def total_dist(m):\n        return sum(distance_matrix[i][j] * m.x[i, j] for i in nodes for j in nodes if i != j)\n    model.objective = pyo.Objective(rule=total_dist, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4376,
+ "output_tokens": 8059,
+ "thinking_tokens": 7529
+}

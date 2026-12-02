@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_268",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"warehouse_supply\"]\n    demand = params[\"store_demand\"]\n    cost = params[\"shipping_cost\"]\n    cap = params[\"route_capacity\"]\n    origins = range(len(supply))\n    destinations = range(len(demand))\n    model = pyo.ConcreteModel()\n    model.ship = pyo.Var(origins, destinations, domain=pyo.NonNegativeReals)\n\n    def total_cost(mdl):\n        return sum(cost[i][j] * mdl.ship[i, j] for i in origins for j in destinations)\n\n    model.obj = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    def supply_balance(mdl, i):\n        return sum(mdl.ship[i, j] for j in destinations) == supply[i]\n\n    model.supply_bal = pyo.Constraint(origins, rule=supply_balance)\n\n    def demand_balance(mdl, j):\n        return sum(mdl.ship[i, j] for i in origins) == demand[j]\n\n    model.demand_bal = pyo.Constraint(destinations, rule=demand_balance)\n\n    def route_limit(mdl, i, j):\n        return mdl.ship[i, j] <= cap[i][j]\n\n    model.route_lim = pyo.Constraint(origins, destinations, rule=route_limit)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4862,
+ "output_tokens": 3694,
+ "thinking_tokens": 3280
+}

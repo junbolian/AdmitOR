@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_BCP_24",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport math\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    turnaround = params[\"turnaround\"]\n    pairs = [(0, 1), (0, 2), (0, 3), (0, 5), (0, 6), (0, 7), (1, 7), (2, 4), (2, 6), (2, 7), (3, 6), (4, 6), (4, 7), (5, 7)]\n    max_d = max(turnaround) if turnaround else 0\n    req = 0\n    for dd in turnaround:\n        g = math.ceil(dd) if dd > 0 else 0\n        if g > req:\n            req = g\n    UB = 7 * req\n    bigM = UB + (max_d if max_d > 0 else 0) + 1\n    model = pyo.ConcreteModel()\n    model.t = pyo.Var(range(8), domain=pyo.NonNegativeIntegers, bounds=(0, UB))\n    model.makespan = pyo.Var(domain=pyo.NonNegativeIntegers, bounds=(0, UB))\n    model.prec = pyo.Var(range(14), domain=pyo.Binary)\n    model.obj = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n    model.ms_cons = pyo.ConstraintList()\n    for ii in range(8):\n        model.ms_cons.add(model.t[ii] <= model.makespan)\n    model.sep_cons = pyo.ConstraintList()\n    for kk in range(14):\n        uu, vv = pairs[kk]\n        dd = turnaround[kk]\n        model.sep_cons.add(model.t[uu] >= model.t[vv] + dd - bigM * (1 - model.prec[kk]))\n        model.sep_cons.add(model.t[vv] >= model.t[uu] + dd - bigM * model.prec[kk])\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4180,
+ "output_tokens": 16836,
+ "thinking_tokens": 16276
+}

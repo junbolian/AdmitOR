@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_68985",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit\"]\n    stage_hours = params[\"stage_hours\"]\n    time_coeff = params[\"time_coeff\"]\n    min_commitment = params[\"min_commitment\"]\n    demand_limit = params[\"demand_limit\"]\n\n    model = pyo.ConcreteModel()\n    products = range(6)\n    stages = range(11)\n\n    def bounds_rule(mdl, p):\n        return (min_commitment[p], demand_limit[p])\n\n    model.x = pyo.Var(products, domain=pyo.NonNegativeReals, bounds=bounds_rule)\n\n    def obj_rule(mdl):\n        return sum(profit[p] * mdl.x[p] for p in products)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def stage_rule(mdl, s):\n        return sum(time_coeff[s * 6 + p] * mdl.x[p] for p in products) <= stage_hours[s]\n\n    model.stage_con = pyo.Constraint(stages, rule=stage_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 5178,
+ "output_tokens": 2142,
+ "thinking_tokens": 1791
+}

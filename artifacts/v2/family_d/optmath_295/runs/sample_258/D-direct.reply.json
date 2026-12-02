@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_258",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    pair_capacity = params[\"pair_capacity\"]\n\n    n_persons = 7\n    n_projects = 6\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_persons - 1)\n    model.J = pyo.RangeSet(0, n_projects - 1)\n\n    model.hours = pyo.Var(model.I, model.J, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mdl):\n        return sum(cost[i][j] * mdl.hours[i, j] for i in mdl.I for j in mdl.J)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def person_cap_rule(mdl, i):\n        return sum(mdl.hours[i, j] for j in mdl.J) <= capacity[i]\n    model.person_cap = pyo.Constraint(model.I, rule=person_cap_rule)\n\n    def project_dem_rule(mdl, j):\n        return sum(mdl.hours[i, j] for i in mdl.I) == demand[j]\n    model.project_dem = pyo.Constraint(model.J, rule=project_dem_rule)\n\n    def pair_cap_rule(mdl, i, j):\n        return mdl.hours[i, j] <= pair_capacity[i][j]\n    model.pair_cap = pyo.Constraint(model.I, model.J, rule=pair_cap_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5075,
+ "output_tokens": 2338,
+ "thinking_tokens": 1859
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_CPP_easy_53",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\n\ndef solve(params):\n    coords = params[\"coordinates\"]\n    serv_costs = params[\"service_costs\"]\n    dist_mat = params[\"distance_matrix\"]\n    req_edges_list = [(0, 3), (0, 4), (1, 4), (2, 3), (2, 5), (3, 4), (4, 5)]\n    req_edges = [tuple(sorted(e)) for e in req_edges_list]\n    serv = {req_edges[k]: serv_costs[k] for k in range(len(req_edges))}\n    nodes = list(range(6))\n    all_edges = [(i, j) for i in nodes for j in nodes if i < j]\n    req_set = set(req_edges)\n    model = pyo.ConcreteModel()\n    model.edges = pyo.Set(initialize=all_edges)\n    model.x = pyo.Var(model.edges, domain=pyo.NonNegativeIntegers)\n    model.z = pyo.Var(nodes, domain=pyo.NonNegativeIntegers)\n    model.cover = pyo.ConstraintList()\n    for e in req_edges:\n        model.cover.add(model.x[e] >= 1)\n    def even_rule(m, v):\n        return sum(m.x[(i, j)] for (i, j) in all_edges if i == v or j == v) == 2 * m.z[v]\n    model.even = pyo.Constraint(nodes, rule=even_rule)\n    def obj_rule(m):\n        total = 0.0\n        for (i, j) in all_edges:\n            d = dist_mat[i][j]\n            if (i, j) in req_set:\n                total += serv[(i, j)] + d * (m.x[(i, j)] - 1)\n            else:\n                total += d * m.x[(i, j)]\n        return total\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n    from pyomo.contrib.appsi.solvers.highs import Highs\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4571,
+ "output_tokens": 13371,
+ "thinking_tokens": 12798
+}

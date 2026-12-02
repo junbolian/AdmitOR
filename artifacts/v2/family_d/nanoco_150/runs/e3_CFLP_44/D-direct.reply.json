@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_CFLP_44",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_cost = params[\"fixed_cost\"]\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    logistics_cost = params[\"logistics_cost\"]\n    n_fac = 5\n    n_cli = 19\n    model = pyo.ConcreteModel()\n    model.F = pyo.RangeSet(0, n_fac - 1)\n    model.C = pyo.RangeSet(0, n_cli - 1)\n    model.y = pyo.Var(model.F, domain=pyo.Binary)\n    model.x = pyo.Var(model.C, model.F, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return (\n            sum(fixed_cost[j] * mdl.y[j] for j in mdl.F)\n            + sum(logistics_cost[i][j] * mdl.x[i, j] for i in mdl.C for j in mdl.F)\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def assign_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in mdl.F) == 1\n\n    model.assign = pyo.Constraint(model.C, rule=assign_rule)\n\n    def cap_rule(mdl, j):\n        return sum(demand[i] * mdl.x[i, j] for i in mdl.C) <= capacity[j] * mdl.y[j]\n\n    model.cap = pyo.Constraint(model.F, rule=cap_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4954,
+ "output_tokens": 2846,
+ "thinking_tokens": 2379
+}

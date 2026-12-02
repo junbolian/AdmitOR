@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_CFLP_42",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    opening_cost = params[\"opening_cost\"]\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    transport_cost = params[\"transport_cost\"]\n\n    I = range(len(demand))\n    J = range(len(opening_cost))\n\n    model = pyo.ConcreteModel()\n\n    model.y = pyo.Var(J, domain=pyo.Binary)\n    model.x = pyo.Var(I, J, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=(\n            sum(opening_cost[j] * model.y[j] for j in J)\n            + sum(transport_cost[i][j] * demand[i] * model.x[i, j] for i in I for j in J)\n        ),\n        sense=pyo.minimize,\n    )\n\n    model.assign = pyo.ConstraintList()\n    for i in I:\n        model.assign.add(sum(model.x[i, j] for j in J) == 1)\n\n    model.cap = pyo.ConstraintList()\n    for j in J:\n        model.cap.add(\n            sum(demand[i] * model.x[i, j] for i in I) <= capacity[j] * model.y[j]\n        )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4924,
+ "output_tokens": 4827,
+ "thinking_tokens": 4432
+}

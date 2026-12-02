@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_BM_easy_30",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    link_weights = params[\"link_weights\"]\n    cell_capacities = params[\"cell_capacities\"]\n    edges = [\n        (0, 1), (0, 2), (0, 3), (0, 5), (0, 7),\n        (1, 5), (1, 7),\n        (2, 3), (2, 6), (2, 7), (2, 8),\n        (3, 7),\n        (4, 5), (4, 6),\n        (5, 7), (5, 8),\n    ]\n    model = pyo.ConcreteModel()\n    model.E = pyo.RangeSet(0, len(edges) - 1)\n    model.x = pyo.Var(model.E, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(link_weights[i] * mdl.x[i] for i in mdl.E)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def cap_rule(mdl, v):\n        incident = [i for i, (a, b) in enumerate(edges) if a == v or b == v]\n        return sum(mdl.x[i] for i in incident) <= cell_capacities[v]\n\n    model.cap = pyo.Constraint(range(9), rule=cap_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4348,
+ "output_tokens": 2476,
+ "thinking_tokens": 2049
+}

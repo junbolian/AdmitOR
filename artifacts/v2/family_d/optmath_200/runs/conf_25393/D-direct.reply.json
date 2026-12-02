@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_25393",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    cities = range(8)\n    arcs = [(i, j) for i in cities for j in cities if i != j]\n    model.arcs = pyo.Set(initialize=arcs, dimen=2)\n\n    cost = {(i, j): params[f\"cost_{i}_to_{j}\"] for i, j in arcs}\n    cap = {(i, j): params[f\"cap_{i}_to_{j}\"] for i, j in arcs}\n    demand = params[\"net_demand\"]\n\n    model.flow = pyo.Var(model.arcs, domain=pyo.NonNegativeReals)\n\n    def cap_rule(mdl, i, j):\n        return mdl.flow[i, j] <= cap[i, j]\n    model.capacity = pyo.Constraint(model.arcs, rule=cap_rule)\n\n    def bal_rule(mdl, i):\n        inflow = sum(mdl.flow[j, i] for j in cities if j != i)\n        outflow = sum(mdl.flow[i, j] for j in cities if j != i)\n        return inflow - outflow == demand[i]\n    model.balance = pyo.Constraint(cities, rule=bal_rule)\n\n    model.objective = pyo.Objective(\n        expr=sum(cost[i, j] * model.flow[i, j] for i, j in arcs),\n        sense=pyo.minimize,\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 7137,
+ "output_tokens": 4717,
+ "thinking_tokens": 4292
+}

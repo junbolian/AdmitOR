@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_CSP_59",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    bar_length = params[\"bar_length\"]\n    order_28 = params[\"order_28\"]\n    order_38 = params[\"order_38\"]\n    order_21 = params[\"order_21\"]\n    piece_length_28 = params[\"piece_length_28\"]\n    piece_length_38 = params[\"piece_length_38\"]\n    piece_length_21 = params[\"piece_length_21\"]\n\n    patterns = []\n    max_a = int(bar_length // piece_length_28) if piece_length_28 > 0 else 0\n    max_b = int(bar_length // piece_length_38) if piece_length_38 > 0 else 0\n    max_c = int(bar_length // piece_length_21) if piece_length_21 > 0 else 0\n    for a in range(max_a + 1):\n        for b in range(max_b + 1):\n            for c in range(max_c + 1):\n                if (a * piece_length_28 + b * piece_length_38 + c * piece_length_21 <= bar_length\n                        and a + b + c > 0):\n                    patterns.append((a, b, c))\n\n    model = pyo.ConcreteModel()\n    model.P = pyo.Set(initialize=range(len(patterns)))\n    model.x = pyo.Var(model.P, domain=pyo.NonNegativeIntegers)\n\n    def total_bars(m):\n        return sum(m.x[p] for p in m.P)\n    model.obj = pyo.Objective(rule=total_bars, sense=pyo.minimize)\n\n    def cover_28(m):\n        return sum(patterns[p][0] * m.x[p] for p in m.P) == order_28\n    model.cover_28 = pyo.Constraint(rule=cover_28)\n\n    def cover_38(m):\n        return sum(patterns[p][1] * m.x[p] for p in m.P) == order_38\n    model.cover_38 = pyo.Constraint(rule=cover_38)\n\n    def cover_21(m):\n        return sum(patterns[p][2] * m.x[p] for p in m.P) == order_21\n    model.cover_21 = pyo.Constraint(rule=cover_21)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4055,
+ "output_tokens": 5113,
+ "thinking_tokens": 4454
+}

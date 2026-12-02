@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MultiCF_easy_167",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    arc_capacity = params[\"arc_capacity\"]\n    arc_cost = params[\"arc_cost\"]\n    d1 = params[\"demand_commodity_1\"]\n    d2 = params[\"demand_commodity_2\"]\n\n    arcs = [\n        (0, 1), (1, 0), (0, 5), (5, 0), (0, 7), (7, 0), (0, 8), (8, 0), (0, 9), (9, 0),\n        (1, 2), (2, 1), (2, 3), (3, 2), (2, 9), (9, 2), (3, 4), (4, 3), (4, 5), (5, 4),\n        (5, 6), (6, 5), (6, 7), (7, 6), (6, 9), (9, 6), (7, 8), (8, 7), (8, 9), (9, 8)\n    ]\n    nodes = list(range(10))\n    commodities = [1, 2]\n    demands = {1: d1, 2: d2}\n    sources = {1: 5, 2: 3}\n    sinks = {1: 4, 2: 0}\n\n    out_arcs = {n: [] for n in nodes}\n    in_arcs = {n: [] for n in nodes}\n    for a, (i, j) in enumerate(arcs):\n        out_arcs[i].append(a)\n        in_arcs[j].append(a)\n\n    model = pyo.ConcreteModel()\n    model.A = pyo.RangeSet(0, len(arcs) - 1)\n    model.K = pyo.Set(initialize=commodities)\n    model.N = pyo.Set(initialize=nodes)\n    model.flow = pyo.Var(model.K, model.A, domain=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(arc_cost[a] * sum(m.flow[k, a] for k in m.K) for a in m.A)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cap_rule(m, a):\n        return sum(m.flow[k, a] for k in m.K) <= arc_capacity[a]\n    model.capacity = pyo.Constraint(model.A, rule=cap_rule)\n\n    def balance_rule(m, k, n):\n        outflow = sum(m.flow[k, a] for a in out_arcs[n])\n        inflow = sum(m.flow[k, a] for a in in_arcs[n])\n        if n == sources[k]:\n            return outflow - inflow == demands[k]\n        elif n == sinks[k]:\n            return inflow - outflow == demands[k]\n        else:\n            return outflow - inflow == 0\n    model.balance = pyo.Constraint(model.K, model.N, rule=balance_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4997,
+ "output_tokens": 3310,
+ "thinking_tokens": 2498
+}

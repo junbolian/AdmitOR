@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_170127",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    availability = params[\"availability\"]\n    demand = params[\"demand\"]\n    capacity = params[\"capacity\"]\n    cost = params[\"cost\"]\n    n_ac = len(availability)\n    n_rt = len(demand)\n    model = pyo.ConcreteModel()\n    model.I = pyo.Set(initialize=range(n_ac))\n    model.J = pyo.Set(initialize=range(n_rt))\n    model.x = pyo.Var(model.I, model.J, domain=pyo.NonNegativeIntegers)\n    model.obj = pyo.Objective(\n        expr=sum(cost[i][j] * model.x[i, j] for i in model.I for j in model.J),\n        sense=pyo.minimize,\n    )\n    def avail_rule(m, i):\n        return sum(m.x[i, j] for j in m.J) <= availability[i]\n    model.availability_con = pyo.Constraint(model.I, rule=avail_rule)\n    def dem_rule(m, j):\n        return sum(capacity[i][j] * m.x[i, j] for i in m.I) >= demand[j]\n    model.demand_con = pyo.Constraint(model.J, rule=dem_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4448,
+ "output_tokens": 3555,
+ "thinking_tokens": 3152
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_BPP_32",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    spot_durations = params[\"spot_durations\"]\n    slot_capacity = params[\"slot_capacity\"]\n    n = len(spot_durations)\n    spots = range(n)\n    slots = range(n)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(spots, slots, domain=pyo.Binary)\n    model.y = pyo.Var(slots, domain=pyo.Binary)\n    model.obj = pyo.Objective(expr=sum(model.y[j] for j in slots), sense=pyo.minimize)\n    def assign_rule(m, i):\n        return sum(m.x[i, j] for j in slots) == 1\n    model.assign_con = pyo.Constraint(spots, rule=assign_rule)\n    def cap_rule(m, j):\n        return sum(spot_durations[i] * m.x[i, j] for i in spots) <= slot_capacity * m.y[j]\n    model.cap_con = pyo.Constraint(slots, rule=cap_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 3884,
+ "output_tokens": 2630,
+ "thinking_tokens": 2283
+}

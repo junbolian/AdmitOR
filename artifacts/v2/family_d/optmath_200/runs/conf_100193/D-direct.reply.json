@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_100193",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    model.x_A = pyo.Var(domain=pyo.Binary)\n    model.x_B = pyo.Var(domain=pyo.Binary)\n    model.x_C = pyo.Var(domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=(\n            params[\"value_A\"] * model.x_A\n            + params[\"value_B\"] * model.x_B\n            + params[\"value_C\"] * model.x_C\n        ),\n        sense=pyo.maximize,\n    )\n    model.capacity_con = pyo.Constraint(\n        expr=(\n            params[\"weight_A\"] * model.x_A\n            + params[\"weight_B\"] * model.x_B\n            + params[\"weight_C\"] * model.x_C\n            <= params[\"capacity\"]\n        )\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3982,
+ "output_tokens": 1679,
+ "thinking_tokens": 1371
+}

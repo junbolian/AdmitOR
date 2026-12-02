@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_QAP_easy_183",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    flow = params[\"flow\"]\n    distance = params[\"distance\"]\n    x_coords = params[\"x_coords\"]\n    y_coords = params[\"y_coords\"]\n    n_departments = int(params[\"n_departments\"])\n    n_zones = int(params[\"n_zones\"])\n    depts = list(range(n_departments))\n    zones = list(range(n_zones))\n    pair_list = [(d1, d2) for d1 in depts for d2 in depts if d1 < d2]\n\n    model = pyo.ConcreteModel()\n    model.assign = pyo.Var(depts, zones, domain=pyo.Binary)\n\n    def dept_rule(mdl, d):\n        return sum(mdl.assign[d, z] for z in zones) == 1\n    model.dept_assign = pyo.Constraint(depts, rule=dept_rule)\n\n    def zone_rule(mdl, z):\n        return sum(mdl.assign[d, z] for d in depts) == 1\n    model.zone_assign = pyo.Constraint(zones, rule=zone_rule)\n\n    model.prod = pyo.Var(pair_list, zones, zones, domain=pyo.NonNegativeReals)\n\n    def prod_c1_rule(mdl, dd, z1, z2):\n        d1, d2 = dd\n        return mdl.prod[dd, z1, z2] <= mdl.assign[d1, z1]\n    model.prod_c1 = pyo.Constraint(pair_list, zones, zones, rule=prod_c1_rule)\n\n    def prod_c2_rule(mdl, dd, z1, z2):\n        d1, d2 = dd\n        return mdl.prod[dd, z1, z2] <= mdl.assign[d2, z2]\n    model.prod_c2 = pyo.Constraint(pair_list, zones, zones, rule=prod_c2_rule)\n\n    def prod_c3_rule(mdl, dd, z1, z2):\n        d1, d2 = dd\n        return mdl.prod[dd, z1, z2] >= mdl.assign[d1, z1] + mdl.assign[d2, z2] - 1\n    model.prod_c3 = pyo.Constraint(pair_list, zones, zones, rule=prod_c3_rule)\n\n    def obj_rule(mdl):\n        expr = 0\n        for dd in pair_list:\n            d1, d2 = dd\n            for z1 in zones:\n                for z2 in zones:\n                    expr += flow[d1][d2] * distance[z1][z2] * mdl.prod[dd, z1, z2]\n        return expr\n    model.objective = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4181,
+ "output_tokens": 17755,
+ "thinking_tokens": 16996
+}

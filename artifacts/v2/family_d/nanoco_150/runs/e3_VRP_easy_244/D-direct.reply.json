@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_VRP_easy_244",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\ndef solve(params):\n    import pyomo.environ as pyo\n    from pyomo.contrib.appsi.solvers.highs import Highs\n\n    dist = params[\"distance_matrix\"]\n    num_nodes = params[\"num_nodes\"]\n    num_customers = params[\"num_customers\"]\n    num_vehicles = params[\"num_vehicles\"]\n\n    model = pyo.ConcreteModel()\n\n    nodes = range(num_nodes)\n    customers = range(1, num_nodes)\n    vehicles = range(num_vehicles)\n\n    model.x = pyo.Var(nodes, nodes, vehicles, domain=pyo.Binary)\n    model.u = pyo.Var(customers, vehicles, bounds=(1, num_customers))\n\n    def zero_diag(mod, i, v):\n        return mod.x[i, i, v] == 0\n    model.zero_diag = pyo.Constraint(nodes, vehicles, rule=zero_diag)\n\n    def objective_rule(mod):\n        return sum(dist[i][j] * mod.x[i, j, v]\n                   for i in nodes for j in nodes for v in vehicles)\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def visit_once(mod, j):\n        return sum(mod.x[i, j, v] for i in nodes if i != j for v in vehicles) == 1\n    model.visit_once = pyo.Constraint(customers, rule=visit_once)\n\n    def flow_balance(mod, h, v):\n        return (sum(mod.x[i, h, v] for i in nodes if i != h) ==\n                sum(mod.x[h, j, v] for j in nodes if j != h))\n    model.flow_balance = pyo.Constraint(nodes, vehicles, rule=flow_balance)\n\n    def depart_once(mod, v):\n        return sum(mod.x[0, j, v] for j in customers) == 1\n    model.depart_once = pyo.Constraint(vehicles, rule=depart_once)\n\n    def mtz_subtour(mod, i, j, v):\n        if i == j:\n            return pyo.Constraint.Skip\n        return (mod.u[i, v] - mod.u[j, v] +\n                num_customers * mod.x[i, j, v] <= num_customers - 1)\n    model.mtz_subtour = pyo.Constraint(customers, customers, vehicles, rule=mtz_subtour)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4374,
+ "output_tokens": 10506,
+ "thinking_tokens": 9851
+}

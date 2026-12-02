@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_LBAP_easy_100",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost_matrix = params[\"cost_matrix\"]\n    n = 6\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(range(n), range(n), within=pyo.Binary)\n    model.T = pyo.Var(within=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(expr=model.T, sense=pyo.minimize)\n    model.mach_assign = pyo.ConstraintList()\n    for i in range(n):\n        model.mach_assign.add(sum(model.x[i, j] for j in range(n)) == 1)\n    model.job_assign = pyo.ConstraintList()\n    for j in range(n):\n        model.job_assign.add(sum(model.x[i, j] for i in range(n)) == 1)\n    model.bottleneck = pyo.ConstraintList()\n    for i in range(n):\n        for j in range(n):\n            model.bottleneck.add(model.T >= cost_matrix[i][j] * model.x[i, j])\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4276,
+ "output_tokens": 3188,
+ "thinking_tokens": 2830
+}

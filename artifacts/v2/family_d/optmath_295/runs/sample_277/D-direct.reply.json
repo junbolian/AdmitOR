@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_277",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n = params[\"n_cities\"]\n    pos_min = params[\"position_min\"]\n    pos_max = params[\"position_max\"]\n    cities = list(range(n))\n    dist = {(i, j): params[f\"dist_{i}_{j}\"] for i in cities for j in cities if i != j}\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(list(dist.keys()), domain=pyo.Binary)\n    model.u = pyo.Var(cities, domain=pyo.Reals, bounds=(pos_min, pos_max))\n    model.u[0].fix(pos_min)\n\n    def out_rule(m, i):\n        return sum(m.x[i, j] for j in cities if j != i) == 1\n    model.out_degree = pyo.Constraint(cities, rule=out_rule)\n\n    def in_rule(m, j):\n        return sum(m.x[i, j] for i in cities if i != j) == 1\n    model.in_degree = pyo.Constraint(cities, rule=in_rule)\n\n    def pos_lb_rule(m, i):\n        if i == 0:\n            return pyo.Constraint.Skip\n        return m.u[i] >= pos_min + 1\n    model.pos_lb = pyo.Constraint(cities, rule=pos_lb_rule)\n\n    M = pos_max - pos_min\n\n    def mtz_rule(m, i, j):\n        if i == j or j == 0:\n            return pyo.Constraint.Skip\n        return m.u[i] - m.u[j] + M * m.x[i, j] <= M - 1\n    model.mtz = pyo.Constraint(cities, cities, rule=mtz_rule)\n\n    model.obj = pyo.Objective(\n        expr=sum(dist[i, j] * model.x[i, j] for i, j in dist),\n        sense=pyo.minimize,\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4656,
+ "output_tokens": 12207,
+ "thinking_tokens": 11632
+}

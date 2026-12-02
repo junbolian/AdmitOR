@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MC_easy_113",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    arc_capacities = params[\"arc_capacities\"]\n    arc_unit_costs = params[\"arc_unit_costs\"]\n    coords = params[\"coords\"]\n    arcs = [\n        (0, 1), (0, 2), (0, 3), (0, 7),\n        (1, 2), (1, 5),\n        (2, 3), (2, 5), (2, 6),\n        (3, 4), (3, 5),\n        (4, 5), (4, 6), (4, 7),\n        (5, 6), (5, 7),\n        (6, 7),\n    ]\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(range(8), bounds=(0, 1))\n    model.y = pyo.Var(range(17), domain=pyo.NonNegativeReals)\n\n    def y_def(m, k):\n        i, j = arcs[k]\n        return m.y[k] >= m.x[i] - m.x[j]\n\n    model.edge_cut = pyo.Constraint(range(17), rule=y_def)\n    model.x[0].fix(1.0)\n    model.x[7].fix(0.0)\n    model.obj = pyo.Objective(\n        expr=sum(arc_capacities[k] * model.y[k] for k in range(17)),\n        sense=pyo.minimize,\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4435,
+ "output_tokens": 4357,
+ "thinking_tokens": 3906
+}

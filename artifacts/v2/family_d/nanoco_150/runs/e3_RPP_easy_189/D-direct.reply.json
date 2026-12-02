@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_RPP_easy_189",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    dist = params[\"distance_matrix\"]\n    depot = params[\"depot_node\"]\n    nodes = list(range(9))\n    edges = [(i, j) for i in nodes for j in nodes if i < j]\n    arcs = [(i, j) for i in nodes for j in nodes if i != j]\n    req_edges = [(1, 8), (2, 3), (3, 4), (3, 6), (3, 8), (4, 8), (5, 7), (7, 8)]\n    mand = {depot}\n    for a, b in req_edges:\n        mand.add(a)\n        mand.add(b)\n    n_flow = len(mand) - 1\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(edges, domain=pyo.NonNegativeIntegers)\n    model.z = pyo.Var(nodes, domain=pyo.NonNegativeIntegers)\n    model.flow = pyo.Var(arcs, domain=pyo.NonNegativeReals)\n\n    def degree_rule(mdl, k):\n        return sum(mdl.x[i, j] for i, j in edges if i == k or j == k) == 2 * mdl.z[k]\n    model.con_degree = pyo.Constraint(nodes, rule=degree_rule)\n\n    def req_rule(mdl, i, j):\n        return mdl.x[i, j] >= 1\n    model.con_req = pyo.Constraint(req_edges, rule=req_rule)\n\n    def flow_cap_rule(mdl, i, j):\n        return mdl.flow[i, j] + mdl.flow[j, i] <= 8 * mdl.x[i, j]\n    model.con_flowcap = pyo.Constraint(edges, rule=flow_cap_rule)\n\n    def flow_bal_rule(mdl, k):\n        inflow = sum(mdl.flow[i, k] for i in nodes if i != k)\n        outflow = sum(mdl.flow[k, j] for j in nodes if j != k)\n        if k == depot:\n            return outflow - inflow == n_flow\n        elif k in mand:\n            return inflow - outflow == 1\n        else:\n            return inflow - outflow == 0\n    model.con_flowbal = pyo.Constraint(nodes, rule=flow_bal_rule)\n\n    model.objective = pyo.Objective(\n        expr=sum(dist[i][j] * model.x[i, j] for i, j in edges),\n        sense=pyo.minimize,\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4582,
+ "output_tokens": 12705,
+ "thinking_tokens": 12005
+}

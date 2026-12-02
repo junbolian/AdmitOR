@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_280",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    activation_cost = params[\"activation_cost\"]\n    production_cost = params[\"production_cost\"]\n    min_production = params[\"min_production\"]\n    max_production = params[\"max_production\"]\n    demand = params[\"demand\"]\n    num_factories = params[\"num_factories\"]\n    num_months = params[\"num_months\"]\n\n    model = pyo.ConcreteModel()\n    model.F = pyo.RangeSet(0, num_factories - 1)\n    model.T = pyo.RangeSet(0, num_months - 1)\n\n    model.activate = pyo.Var(model.F, model.T, domain=pyo.Binary)\n    model.produce = pyo.Var(model.F, model.T, domain=pyo.NonNegativeReals)\n\n    def min_prod_rule(model, fac, mon):\n        return model.produce[fac, mon] >= min_production[fac] * model.activate[fac, mon]\n\n    model.min_prod_con = pyo.Constraint(model.F, model.T, rule=min_prod_rule)\n\n    def max_prod_rule(model, fac, mon):\n        return model.produce[fac, mon] <= max_production[fac] * model.activate[fac, mon]\n\n    model.max_prod_con = pyo.Constraint(model.F, model.T, rule=max_prod_rule)\n\n    def demand_rule(model, mon):\n        return sum(model.produce[fac, mon] for fac in model.F) >= demand[mon]\n\n    model.demand_con = pyo.Constraint(model.T, rule=demand_rule)\n\n    def total_cost_rule(model):\n        return sum(\n            activation_cost[fac] * model.activate[fac, mon]\n            + production_cost[fac] * model.produce[fac, mon]\n            for fac in model.F\n            for mon in model.T\n        )\n\n    model.total_cost = pyo.Objective(rule=total_cost_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4349,
+ "output_tokens": 2837,
+ "thinking_tokens": 2261
+}

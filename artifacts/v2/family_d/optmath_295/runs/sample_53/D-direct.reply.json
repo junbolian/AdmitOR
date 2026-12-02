@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_53",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    n_orig = len(supply)\n    n_dest = len(demand)\n    model = pyo.ConcreteModel()\n    model.origins = pyo.RangeSet(0, n_orig - 1)\n    model.dests = pyo.RangeSet(0, n_dest - 1)\n    model.flow = pyo.Var(model.origins, model.dests, domain=pyo.NonNegativeReals)\n    def supply_rule(mdl, i):\n        return sum(mdl.flow[i, j] for j in mdl.dests) == supply[i]\n    model.supply_limit = pyo.Constraint(model.origins, rule=supply_rule)\n    def demand_rule(mdl, j):\n        return sum(mdl.flow[i, j] for i in mdl.origins) == demand[j]\n    model.demand_req = pyo.Constraint(model.dests, rule=demand_rule)\n    def total_cost(mdl):\n        return sum(cost[i][j] * mdl.flow[i, j] for i in mdl.origins for j in mdl.dests)\n    model.obj = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 4997,
+ "output_tokens": 2157,
+ "thinking_tokens": 1752
+}

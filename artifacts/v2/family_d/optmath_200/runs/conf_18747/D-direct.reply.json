@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_18747",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n = int(params[\"num_cities\"])\n    u_lb = params[\"u_lower\"]\n    u_ub = params[\"u_upper\"]\n    model = pyo.ConcreteModel()\n    model.I = pyo.Set(initialize=range(n))\n    model.arcs = pyo.Set(dimen=2, initialize=((i, j) for i in range(n) for j in range(n) if i != j))\n    model.x = pyo.Var(model.arcs, domain=pyo.Binary)\n    model.u = pyo.Var(model.I, bounds=(u_lb, u_ub))\n\n    def obj_rule(m):\n        return sum(params[f\"travel_cost_{i}_{j}\"] * m.x[i, j] for (i, j) in m.arcs)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def out_degree_rule(m, i):\n        return sum(m.x[i, j] for j in m.I if j != i) == 1\n    model.out_degree = pyo.Constraint(model.I, rule=out_degree_rule)\n\n    def in_degree_rule(m, j):\n        return sum(m.x[i, j] for i in m.I if i != j) == 1\n    model.in_degree = pyo.Constraint(model.I, rule=in_degree_rule)\n\n    def mtz_rule(m, i, j):\n        if i == 0 or j == 0:\n            return pyo.Constraint.Skip\n        return m.u[i] - m.u[j] + (n - 1) * m.x[i, j] <= n - 2\n    model.mtz = pyo.Constraint(model.arcs, rule=mtz_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5438,
+ "output_tokens": 11218,
+ "thinking_tokens": 10680
+}

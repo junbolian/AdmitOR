@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_CSP_60",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    bolt_length = params[\"bolt_length\"]\n    strip_lengths = params[\"strip_lengths\"]\n    demands = params[\"demands\"]\n    n_types = len(strip_lengths)\n    num_bolts_ub = max(0, int(sum(demands)))\n    model = pyo.ConcreteModel()\n    model.bolts = pyo.Set(initialize=range(num_bolts_ub))\n    model.types = pyo.Set(initialize=range(n_types))\n    model.x = pyo.Var(model.bolts, model.types, domain=pyo.NonNegativeIntegers)\n    model.y = pyo.Var(model.bolts, domain=pyo.Binary)\n\n    def demand_con(mod, i):\n        return sum(mod.x[b, i] for b in mod.bolts) >= demands[i]\n    model.demand_con = pyo.Constraint(model.types, rule=demand_con)\n\n    def length_con(mod, b):\n        return sum(strip_lengths[i] * mod.x[b, i] for i in mod.types) <= bolt_length * mod.y[b]\n    model.length_con = pyo.Constraint(model.bolts, rule=length_con)\n\n    def obj_rule(mod):\n        return sum(mod.y[b] for b in mod.bolts)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3989,
+ "output_tokens": 7461,
+ "thinking_tokens": 7016
+}

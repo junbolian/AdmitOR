@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MCC_easy_118",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    nodes = [0, 1, 2, 3, 4, 5]\n    arcs = [\n        (0, 1), (0, 2), (0, 5),\n        (1, 0), (1, 2),\n        (2, 0), (2, 1), (2, 3),\n        (3, 2), (3, 4),\n        (4, 1), (4, 2), (4, 3), (4, 5),\n        (5, 0), (5, 3), (5, 4),\n    ]\n    cost = {}\n    cap = {}\n    lb = {}\n    for i, j in arcs:\n        cost[(i, j)] = params[f\"cost_{i}_{j}\"]\n        cap[(i, j)] = params[f\"cap_{i}_{j}\"]\n        lb[(i, j)] = 0.0\n    lb[(0, 1)] = params[\"min_flow_0_1\"]\n    lb[(1, 0)] = params[\"min_flow_1_0\"]\n    lb[(1, 2)] = params[\"min_flow_1_2\"]\n    lb[(2, 1)] = params[\"min_flow_2_1\"]\n    lb[(2, 3)] = params[\"min_flow_2_3\"]\n    lb[(3, 4)] = params[\"min_flow_3_4\"]\n    lb[(4, 1)] = params[\"min_flow_4_1\"]\n\n    model.flow = pyo.Var(arcs, domain=pyo.NonNegativeReals)\n    for i, j in arcs:\n        model.flow[i, j].setlb(lb[(i, j)])\n        model.flow[i, j].setub(cap[(i, j)])\n\n    def balance_rule(mdl, n):\n        inflow = sum(mdl.flow[i, j] for i, j in arcs if j == n)\n        outflow = sum(mdl.flow[i, j] for i, j in arcs if i == n)\n        return inflow == outflow\n\n    model.balance = pyo.Constraint(nodes, rule=balance_rule)\n\n    def obj_rule(mdl):\n        return sum(cost[(i, j)] * mdl.flow[i, j] for i, j in arcs)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 5334,
+ "output_tokens": 5392,
+ "thinking_tokens": 4719
+}

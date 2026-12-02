@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_178",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply_weights = params[\"supply_weights\"]\n    hospital_capacity = params[\"hospital_capacity\"]\n    n = 7\n    model = pyo.ConcreteModel()\n    model.S = pyo.RangeSet(0, n - 1)\n    model.H = pyo.RangeSet(0, n - 1)\n    model.x = pyo.Var(model.S, model.H, domain=pyo.Binary)\n    model.y = pyo.Var(model.H, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(mdl.y[j] for j in mdl.H)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def assign_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in mdl.H) == 1\n\n    model.assign = pyo.Constraint(model.S, rule=assign_rule)\n\n    def cap_rule(mdl, j):\n        return sum(supply_weights[i] * mdl.x[i, j] for i in mdl.S) <= hospital_capacity * mdl.y[j]\n\n    model.cap = pyo.Constraint(model.H, rule=cap_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4255,
+ "output_tokens": 2158,
+ "thinking_tokens": 1768
+}

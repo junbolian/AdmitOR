@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_43",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\n\ndef solve(params):\n    workers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]\n    costs = {i: params[f\"worker_cost_{i}\"] for i in workers}\n    tasks = list(range(1, 23))\n    coverage = {\n        1: [1, 2, 3, 4, 6, 9, 10],\n        2: [5, 6, 8, 9, 10],\n        3: [3, 4, 5, 10],\n        4: [3, 5, 6],\n        5: [3, 5, 7, 9, 10],\n        6: [2, 4, 6, 10],\n        7: [1, 3, 4, 5, 7, 8, 9],\n        8: [2, 3, 4, 5, 7, 8],\n        9: [1, 3, 5, 6, 7],\n        10: [1, 4, 5, 6, 9, 10],\n        11: [2, 4, 5, 7, 10],\n        12: [4, 5, 8, 10],\n        13: [2, 3, 7, 9],\n        14: [2, 4, 5, 6, 8, 9],\n        15: [3, 4, 5, 6, 7, 9],\n        16: [3, 4, 6, 7, 9, 10],\n        17: [1, 3, 4, 5, 7],\n        18: [2, 4, 5, 6, 10],\n        19: [1, 6, 7, 9],\n        20: [3, 6, 7, 9, 10],\n        21: [4, 5, 6],\n        22: [1, 3, 4, 5, 8, 9],\n    }\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(workers, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(costs[i] * model.x[i] for i in workers),\n        sense=pyo.minimize,\n    )\n    def cover_rule(mdl, t):\n        return sum(mdl.x[w] for w in coverage[t]) >= 1\n    model.cover = pyo.Constraint(tasks, rule=cover_rule)\n    from pyomo.contrib.appsi.solvers.highs import Highs\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4518,
+ "output_tokens": 2751,
+ "thinking_tokens": 2014
+}

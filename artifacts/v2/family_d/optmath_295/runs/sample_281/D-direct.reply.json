@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_281",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    assignment_cost = params[\"assignment_cost\"]\n    required_assignments = params[\"required_assignments\"]\n    model = pyo.ConcreteModel()\n    peaks = range(5)\n    aas = range(6)\n    model.x = pyo.Var(peaks, aas, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(assignment_cost[i][j] * model.x[i, j] for i in peaks for j in aas),\n        sense=pyo.minimize,\n    )\n\n    model.peak_limit = pyo.Constraint(\n        peaks, rule=lambda m, i: sum(m.x[i, j] for j in aas) <= 1\n    )\n    model.aa_limit = pyo.Constraint(\n        aas, rule=lambda m, j: sum(m.x[i, j] for i in peaks) <= 1\n    )\n    model.exact_count = pyo.Constraint(\n        expr=sum(model.x[i, j] for i in peaks for j in aas) == required_assignments\n    )\n\n    model.noe_0_4_0_1 = pyo.Constraint(expr=model.x[0, 0] + model.x[4, 1] <= 1)\n    model.noe_0_4_0_3 = pyo.Constraint(expr=model.x[0, 0] + model.x[4, 3] <= 1)\n    model.noe_0_4_0_4 = pyo.Constraint(expr=model.x[0, 0] + model.x[4, 4] <= 1)\n    model.noe_1_2_0_1 = pyo.Constraint(expr=model.x[1, 0] + model.x[2, 1] <= 1)\n    model.noe_1_2_0_3 = pyo.Constraint(expr=model.x[1, 0] + model.x[2, 3] <= 1)\n    model.noe_1_2_0_4 = pyo.Constraint(expr=model.x[1, 0] + model.x[2, 4] <= 1)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4076,
+ "output_tokens": 4313,
+ "thinking_tokens": 3701
+}

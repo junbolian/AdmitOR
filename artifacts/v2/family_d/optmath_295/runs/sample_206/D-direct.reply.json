@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_206",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    transport_cost = params[\"transport_cost\"]\n    transport_limit = params[\"transport_limit\"]\n\n    origins = range(len(supply))\n    destinations = range(len(demand))\n\n    model = pyo.ConcreteModel()\n\n    model.flow = pyo.Var(origins, destinations, domain=pyo.NonNegativeReals)\n\n    def supply_rule(mod, i):\n        return sum(mod.flow[i, j] for j in destinations) == supply[i]\n    model.supply_con = pyo.Constraint(origins, rule=supply_rule)\n\n    def demand_rule(mod, j):\n        return sum(mod.flow[i, j] for i in origins) == demand[j]\n    model.demand_con = pyo.Constraint(destinations, rule=demand_rule)\n\n    def limit_rule(mod, i, j):\n        return mod.flow[i, j] <= transport_limit[i][j]\n    model.limit_con = pyo.Constraint(origins, destinations, rule=limit_rule)\n\n    def obj_rule(mod):\n        return sum(transport_cost[i][j] * mod.flow[i, j] for i in origins for j in destinations)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 6234,
+ "output_tokens": 2872,
+ "thinking_tokens": 2454
+}

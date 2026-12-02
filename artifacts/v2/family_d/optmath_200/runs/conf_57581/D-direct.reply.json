@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_57581",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    selection_cost = params[\"selection_cost\"]\n    coverage_requirement = params[\"coverage_requirement\"]\n    model = pyo.ConcreteModel()\n    locations = range(12)\n    model.x = pyo.Var(locations, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(selection_cost[i] * model.x[i] for i in locations),\n        sense=pyo.minimize,\n    )\n    coverage_sets = [\n        [1, 5, 7, 9, 10, 11],\n        [6, 8, 10, 11],\n        [1, 4, 6, 8, 9, 11],\n        [0, 1, 2, 4, 5, 9, 10, 11],\n        [3, 6, 9, 10, 11],\n        [0, 1, 2, 3],\n        [0, 1, 2, 5, 6, 7],\n        [0, 2, 4, 6, 11],\n        [3, 4, 7, 8, 9],\n        [4, 5, 9],\n        [1, 4, 8, 11],\n        [1, 2, 3, 4, 7],\n        [1, 2, 5, 6],\n        [6, 7],\n        [1, 5, 6, 8],\n        [0, 2, 5, 7, 11],\n        [2, 3, 4, 5, 11],\n        [3, 6, 7, 10],\n        [2, 3, 5, 6, 9],\n        [0, 2, 5, 7],\n        [0, 2, 3, 6, 8, 9],\n    ]\n    model.cov = pyo.ConstraintList()\n    for j, loc_set in enumerate(coverage_sets):\n        model.cov.add(\n            sum(model.x[i] for i in loc_set) >= coverage_requirement[j]\n        )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4393,
+ "output_tokens": 5050,
+ "thinking_tokens": 4440
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_30",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit\"]\n    resource_coefficient = params[\"resource_coefficient\"]\n    resource_capacity = params[\"resource_capacity\"]\n    production_limit = params[\"production_limit\"]\n\n    model = pyo.ConcreteModel()\n    items = [f\"item_{i}\" for i in range(45)]\n\n    model.x = pyo.Var(items, bounds=lambda mdl, i: (0, production_limit[i]))\n\n    model.objective = pyo.Objective(\n        expr=sum(profit[i] * model.x[i] for i in items),\n        sense=pyo.maximize,\n    )\n\n    model.resource_con = pyo.Constraint(\n        expr=sum(resource_coefficient[i] * model.x[i] for i in items) <= resource_capacity\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 5747,
+ "output_tokens": 4369,
+ "thinking_tokens": 4087
+}

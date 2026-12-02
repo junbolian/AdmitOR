@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MLSTP_152",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\nfrom collections import defaultdict\n\ndef solve(params):\n    available_edges = params[\"available_edges\"]\n    coords = params[\"coords\"]\n    distance_matrix = params[\"distance_matrix\"]\n    n = 12\n    nodes = list(range(n))\n    edge_list = list({tuple(sorted(e)) for e in available_edges})\n    neighbors = defaultdict(list)\n    for u, v in edge_list:\n        neighbors[u].append(v)\n        neighbors[v].append(u)\n    arc_list = [(u, v) for u, v in edge_list] + [(v, u) for u, v in edge_list]\n    model = pyo.ConcreteModel()\n    model.E = pyo.Set(initialize=edge_list, dimen=2)\n    model.A = pyo.Set(initialize=arc_list, dimen=2)\n    model.x = pyo.Var(model.E, domain=pyo.Binary)\n    model.y = pyo.Var(nodes, domain=pyo.Binary)\n    model.f = pyo.Var(model.A, domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(expr=sum(model.y[i] for i in nodes), sense=pyo.maximize)\n    model.num_edges = pyo.Constraint(expr=sum(model.x[e] for e in model.E) == n - 1)\n    M = n - 2\n    def leaf_rule(m, i):\n        deg = sum(m.x[tuple(sorted((i, j)))] for j in neighbors[i])\n        return deg <= 1 + M * (1 - m.y[i])\n    model.leaf_limit = pyo.Constraint(nodes, rule=leaf_rule)\n    def cap_rule(m, u, v):\n        e = tuple(sorted((u, v)))\n        return m.f[u, v] <= (n - 1) * m.x[e]\n    model.capacity = pyo.Constraint(model.A, rule=cap_rule)\n    def bal_rule(m, i):\n        outflow = sum(m.f[i, j] for j in neighbors[i])\n        inflow = sum(m.f[j, i] for j in neighbors[i])\n        if i == 0:\n            return outflow - inflow == n - 1\n        else:\n            return inflow - outflow == 1\n    model.flow_balance = pyo.Constraint(nodes, rule=bal_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4708,
+ "output_tokens": 8305,
+ "thinking_tokens": 7627
+}

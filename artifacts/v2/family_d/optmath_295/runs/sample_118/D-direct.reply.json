@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_118",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    employee_availability = params[\"employee_availability\"]\n    project_demand = params[\"project_demand\"]\n    assignment_cost = params[\"assignment_cost\"]\n    pair_capacity = params[\"pair_capacity\"]\n\n    n_emp = len(employee_availability)\n    n_proj = len(project_demand)\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_emp - 1)\n    model.J = pyo.RangeSet(0, n_proj - 1)\n\n    model.x = pyo.Var(model.I, model.J, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mdl):\n        return sum(assignment_cost[i][j] * mdl.x[i, j] for i in mdl.I for j in mdl.J)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def avail_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in mdl.J) <= employee_availability[i]\n    model.avail_con = pyo.Constraint(model.I, rule=avail_rule)\n\n    def demand_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in mdl.I) == project_demand[j]\n    model.demand_con = pyo.Constraint(model.J, rule=demand_rule)\n\n    def cap_rule(mdl, i, j):\n        return mdl.x[i, j] <= pair_capacity[i][j]\n    model.cap_con = pyo.Constraint(model.I, model.J, rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 4790,
+ "output_tokens": 2511,
+ "thinking_tokens": 2018
+}

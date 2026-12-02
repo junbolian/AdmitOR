@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_218",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    consultant_availability = params[\"consultant_availability\"]\n    project_requirement = params[\"project_requirement\"]\n    assignment_cost = params[\"assignment_cost\"]\n    assignment_limit = params[\"assignment_limit\"]\n\n    I = range(7)\n    J = range(6)\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(I, J, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mod):\n        return sum(assignment_cost[i][j] * mod.x[i, j] for i in I for j in J)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def avail_rule(mod, i):\n        return sum(mod.x[i, j] for j in J) <= consultant_availability[i]\n    model.avail_con = pyo.Constraint(I, rule=avail_rule)\n\n    def req_rule(mod, j):\n        return sum(mod.x[i, j] for i in I) == project_requirement[j]\n    model.req_con = pyo.Constraint(J, rule=req_rule)\n\n    def limit_rule(mod, i, j):\n        return mod.x[i, j] <= assignment_limit[i][j]\n    model.limit_con = pyo.Constraint(I, J, rule=limit_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4797,
+ "output_tokens": 3223,
+ "thinking_tokens": 2802
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_190",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    food_cost = params[\"food_cost\"]\n    max_buy_per_food = params[\"max_buy_per_food\"]\n    nutrient_min = params[\"nutrient_min\"]\n    nutrient_max = params[\"nutrient_max\"]\n    nutrient_coefficients = params[\"nutrient_coefficients\"]\n\n    n_foods = len(food_cost)\n    n_nutrients = len(nutrient_min)\n\n    model = pyo.ConcreteModel()\n    model.Buy = pyo.Var(range(n_foods), domain=pyo.NonNegativeReals, bounds=(0, max_buy_per_food))\n\n    model.obj = pyo.Objective(\n        expr=sum(food_cost[f] * model.Buy[f] for f in range(n_foods)),\n        sense=pyo.minimize,\n    )\n\n    model.nutrient_lb = pyo.ConstraintList()\n    model.nutrient_ub = pyo.ConstraintList()\n    for n in range(n_nutrients):\n        total = sum(nutrient_coefficients[n][f] * model.Buy[f] for f in range(n_foods))\n        model.nutrient_lb.add(total >= nutrient_min[n])\n        model.nutrient_ub.add(total <= nutrient_max[n])\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 6293,
+ "output_tokens": 2913,
+ "thinking_tokens": 2506
+}

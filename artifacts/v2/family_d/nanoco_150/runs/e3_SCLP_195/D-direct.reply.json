@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_SCLP_195",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    site_costs = params[\"site_costs\"]\n    coverage_radius = params[\"coverage_radius\"]\n    zone_site_distances = params[\"zone_site_distances\"]\n    num_zones = params[\"num_zones\"]\n    num_sites = params[\"num_sites\"]\n\n    model = pyo.ConcreteModel()\n    model.zones = pyo.RangeSet(0, num_zones - 1)\n    model.sites = pyo.RangeSet(0, num_sites - 1)\n    model.install = pyo.Var(model.sites, domain=pyo.Binary)\n\n    def total_cost(mdl):\n        return sum(site_costs[s] * mdl.install[s] for s in mdl.sites)\n\n    model.objective = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    def zone_covered(mdl, z):\n        return sum(mdl.install[s] for s in mdl.sites\n                   if zone_site_distances[z][s] <= coverage_radius) >= 1\n\n    model.coverage = pyo.Constraint(model.zones, rule=zone_covered)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 5439,
+ "output_tokens": 2957,
+ "thinking_tokens": 2595
+}

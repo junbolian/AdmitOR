@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_VBP_237",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacities = params[\"capacities\"]\n    weights = params[\"weights\"]\n    num_items = len(weights)\n    num_dims = len(capacities)\n    num_bins = num_items\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, num_items - 1)\n    model.B = pyo.RangeSet(0, num_bins - 1)\n    model.D = pyo.RangeSet(0, num_dims - 1)\n\n    model.x = pyo.Var(model.I, model.B, domain=pyo.Binary)\n    model.y = pyo.Var(model.B, domain=pyo.Binary)\n\n    def obj_rule(m):\n        return sum(m.y[b] for b in m.B)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def assign_rule(m, i):\n        return sum(m.x[i, b] for b in m.B) == 1\n    model.assign = pyo.Constraint(model.I, rule=assign_rule)\n\n    def cap_rule(m, b, d):\n        return sum(weights[i][d] * m.x[i, b] for i in m.I) <= capacities[d] * m.y[b]\n    model.cap = pyo.Constraint(model.B, model.D, rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4169,
+ "output_tokens": 3247,
+ "thinking_tokens": 2811
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_ATSP_easy_15",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost = params[\"transition_cost_matrix\"]\n    coordinates_x = params[\"coordinates_x\"]\n    coordinates_y = params[\"coordinates_y\"]\n    n = len(cost)\n    nodes = range(n)\n    nondepot = range(1, n)\n    model = pyo.ConcreteModel()\n    arcs = [(i, j) for i in nodes for j in nodes if i != j]\n    model.x = pyo.Var(arcs, domain=pyo.Binary)\n    model.u = pyo.Var(nondepot, bounds=(1, n - 1), domain=pyo.Reals)\n\n    def objective_rule(mod):\n        return sum(cost[i][j] * mod.x[i, j] for (i, j) in arcs)\n\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def out_degree_rule(mod, i):\n        return sum(mod.x[i, j] for j in nodes if j != i) == 1\n\n    model.out_degree = pyo.Constraint(nodes, rule=out_degree_rule)\n\n    def in_degree_rule(mod, j):\n        return sum(mod.x[i, j] for i in nodes if i != j) == 1\n\n    model.in_degree = pyo.Constraint(nodes, rule=in_degree_rule)\n\n    def mtz_rule(mod, i, j):\n        if i != j:\n            return mod.u[i] - mod.u[j] + (n - 1) * mod.x[i, j] <= n - 2\n        return pyo.Constraint.Skip\n\n    model.mtz_con = pyo.Constraint(nondepot, nondepot, rule=mtz_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4746,
+ "output_tokens": 10716,
+ "thinking_tokens": 10205
+}

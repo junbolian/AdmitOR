@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_VBP_238",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    flam_cap = params[\"flammability_capacity_per_vehicle\"]\n    tox_cap = params[\"toxicity_capacity_per_vehicle\"]\n    flam_dem = params[\"flammability_demand\"]\n    tox_dem = params[\"toxicity_demand\"]\n\n    n_ship = len(flam_dem)\n    n_veh = n_ship\n\n    model = pyo.ConcreteModel()\n    model.S = pyo.RangeSet(0, n_ship - 1)\n    model.V = pyo.RangeSet(0, n_veh - 1)\n\n    model.x = pyo.Var(model.S, model.V, domain=pyo.Binary)\n    model.y = pyo.Var(model.V, domain=pyo.Binary)\n\n    def obj_rule(mod):\n        return sum(mod.y[v] for v in mod.V)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def assign_rule(mod, s):\n        return sum(mod.x[s, v] for v in mod.V) == 1\n    model.assign = pyo.Constraint(model.S, rule=assign_rule)\n\n    def flam_rule(mod, v):\n        return sum(flam_dem[s] * mod.x[s, v] for s in mod.S) <= flam_cap * mod.y[v]\n    model.flam_cap = pyo.Constraint(model.V, rule=flam_rule)\n\n    def tox_rule(mod, v):\n        return sum(tox_dem[s] * mod.x[s, v] for s in mod.S) <= tox_cap * mod.y[v]\n    model.tox_cap = pyo.Constraint(model.V, rule=tox_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4111,
+ "output_tokens": 3563,
+ "thinking_tokens": 3047
+}

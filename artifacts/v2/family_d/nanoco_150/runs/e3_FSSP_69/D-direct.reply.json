@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_FSSP_69",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    jobs = [0, 1, 2]\n    stations = [0, 1, 2]\n    p = {\n        (0, 0): params[\"pt_0_0\"],\n        (0, 1): params[\"pt_0_1\"],\n        (0, 2): params[\"pt_0_2\"],\n        (1, 0): params[\"pt_1_0\"],\n        (1, 1): params[\"pt_1_1\"],\n        (1, 2): params[\"pt_1_2\"],\n        (2, 0): params[\"pt_2_0\"],\n        (2, 1): params[\"pt_2_1\"],\n        (2, 2): params[\"pt_2_2\"],\n    }\n    model.C = pyo.Var(jobs, stations, domain=pyo.NonNegativeReals)\n    model.MS = pyo.Var(domain=pyo.NonNegativeReals)\n    pairs = [(0, 1), (0, 2), (1, 2)]\n    model.seq = pyo.Var(pairs, stations, domain=pyo.Binary)\n    BIGM = 1000\n\n    def job_precedence(model, j, st):\n        if st == 0:\n            return model.C[j, st] >= p[j, st]\n        return model.C[j, st] >= model.C[j, st - 1] + p[j, st]\n\n    model.job_prec = pyo.Constraint(jobs, stations, rule=job_precedence)\n\n    def order_jk(model, jk, st):\n        j, k = jk\n        return model.C[k, st] >= model.C[j, st] + p[k, st] - BIGM * (1 - model.seq[jk, st])\n\n    model.order_before = pyo.Constraint(pairs, stations, rule=order_jk)\n\n    def order_kj(model, jk, st):\n        j, k = jk\n        return model.C[j, st] >= model.C[k, st] + p[j, st] - BIGM * model.seq[jk, st]\n\n    model.order_after = pyo.Constraint(pairs, stations, rule=order_kj)\n\n    def makespan_def(model, j):\n        return model.MS >= model.C[j, 2]\n\n    model.ms_def = pyo.Constraint(jobs, rule=makespan_def)\n    model.obj = pyo.Objective(expr=model.MS, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4194,
+ "output_tokens": 8542,
+ "thinking_tokens": 7841
+}

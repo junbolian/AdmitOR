@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_186",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    min_delivery = params[\"min_delivery\"]\n    cost = params[\"cost\"]\n    min_producers = params[\"min_producers\"]\n\n    n_prod = len(capacity)\n    n_cont = len(demand)\n    producers = range(n_prod)\n    contracts = range(n_cont)\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(producers, contracts, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(producers, contracts, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(cost[i][j] * mdl.x[i, j] for i in producers for j in contracts)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cap_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in contracts) <= capacity[i]\n    model.cap_con = pyo.Constraint(producers, rule=cap_rule)\n\n    def dem_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in producers) >= demand[j]\n    model.dem_con = pyo.Constraint(contracts, rule=dem_rule)\n\n    def num_rule(mdl, j):\n        return sum(mdl.y[i, j] for i in producers) >= min_producers[j]\n    model.num_con = pyo.Constraint(contracts, rule=num_rule)\n\n    def min_del_rule(mdl, i, j):\n        return mdl.x[i, j] >= min_delivery[i] * mdl.y[i, j]\n    model.min_del_con = pyo.Constraint(producers, contracts, rule=min_del_rule)\n\n    def link_rule(mdl, i, j):\n        return mdl.x[i, j] <= capacity[i] * mdl.y[i, j]\n    model.link_con = pyo.Constraint(producers, contracts, rule=link_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4506,
+ "output_tokens": 6357,
+ "thinking_tokens": 5765
+}

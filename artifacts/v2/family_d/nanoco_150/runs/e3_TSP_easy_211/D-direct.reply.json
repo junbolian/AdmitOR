@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_TSP_easy_211",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    dist = params[\"distance_matrix\"]\n    n = len(dist)\n    nodes = list(range(n))\n    arcs = [(i, j) for i in nodes for j in nodes if i != j]\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(arcs, domain=pyo.Binary)\n    model.u = pyo.Var(range(1, n), bounds=(1, n - 1))\n\n    model.obj = pyo.Objective(\n        expr=sum(dist[i][j] * model.x[i, j] for (i, j) in arcs),\n        sense=pyo.minimize,\n    )\n\n    def leave_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in nodes if j != i) == 1\n\n    model.leave = pyo.Constraint(nodes, rule=leave_rule)\n\n    def enter_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in nodes if i != j) == 1\n\n    model.enter = pyo.Constraint(nodes, rule=enter_rule)\n\n    def mtz_rule(mdl, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return mdl.u[i] - mdl.u[j] + (n - 1) * mdl.x[i, j] <= n - 2\n\n    model.mtz = pyo.Constraint(range(1, n), range(1, n), rule=mtz_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4228,
+ "output_tokens": 8389,
+ "thinking_tokens": 7933
+}

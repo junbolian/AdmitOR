@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_11404",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    candidates = range(13)\n    values = [params[f\"value_{i}\"] for i in candidates]\n    costs = [params[f\"cost_{i}\"] for i in candidates]\n    budget = params[\"budget\"]\n    model.x = pyo.Var(candidates, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(values[i] * model.x[i] for i in candidates),\n        sense=pyo.maximize,\n    )\n    model.budget_con = pyo.Constraint(\n        expr=sum(costs[i] * model.x[i] for i in candidates) <= budget\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4423,
+ "output_tokens": 1588,
+ "thinking_tokens": 1331
+}

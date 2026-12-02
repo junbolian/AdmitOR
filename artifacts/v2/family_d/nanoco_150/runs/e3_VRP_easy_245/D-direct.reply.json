@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_VRP_easy_245",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    N = params[\"num_sites\"]\n    K = params[\"num_trucks\"]\n    cost = params[\"travel_cost\"]\n    model = pyo.ConcreteModel()\n    nodes = range(N + 1)\n    customers = range(1, N + 1)\n    model.x = pyo.Var(nodes, nodes, domain=pyo.Binary)\n    for i in nodes:\n        model.x[i, i].fix(0)\n    model.u = pyo.Var(customers, bounds=(1, N))\n    model.obj = pyo.Objective(\n        expr=sum(cost[i][j] * model.x[i, j] for i in nodes for j in nodes if i != j),\n        sense=pyo.minimize,\n    )\n\n    def out_degree(mod, i):\n        return sum(mod.x[i, j] for j in nodes if j != i) == 1\n\n    model.out_degree = pyo.Constraint(customers, rule=out_degree)\n\n    def in_degree(mod, j):\n        return sum(mod.x[i, j] for i in nodes if i != j) == 1\n\n    model.in_degree = pyo.Constraint(customers, rule=in_degree)\n    model.depot_out = pyo.Constraint(expr=sum(model.x[0, j] for j in customers) == K)\n    model.depot_in = pyo.Constraint(expr=sum(model.x[i, 0] for i in customers) == K)\n\n    def mtz(mod, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return mod.u[i] - mod.u[j] + N * mod.x[i, j] <= N - 1\n\n    model.mtz = pyo.Constraint(customers, customers, rule=mtz)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4543,
+ "output_tokens": 12467,
+ "thinking_tokens": 11936
+}

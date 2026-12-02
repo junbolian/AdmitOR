@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_164",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    participants = range(7)\n    cars = range(7)\n    pref = params[\"preference_value\"]\n\n    def pref_at(i, j):\n        if isinstance(pref, dict):\n            if (i, j) in pref:\n                return pref[(i, j)]\n            return pref[i][j]\n        first = pref[0]\n        if isinstance(first, (list, tuple, dict)):\n            return pref[i][j]\n        return pref[i * 7 + j]\n\n    model.x = pyo.Var(participants, cars, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(model.x[i, j] for i in participants for j in cars),\n        sense=pyo.maximize,\n    )\n    model.pref_con = pyo.ConstraintList()\n    for i in participants:\n        for j in cars:\n            model.pref_con.add(model.x[i, j] <= pref_at(i, j))\n    model.part_con = pyo.ConstraintList()\n    for i in participants:\n        model.part_con.add(sum(model.x[i, j] for j in cars) <= 1)\n    model.car_con = pyo.ConstraintList()\n    for j in cars:\n        model.car_con.add(sum(model.x[i, j] for i in participants) <= 1)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4633,
+ "output_tokens": 6028,
+ "thinking_tokens": 5597
+}

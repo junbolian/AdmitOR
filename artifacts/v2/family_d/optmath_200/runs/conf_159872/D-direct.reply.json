@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_159872",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n\n    origins = range(len(supply))\n    dests = range(len(demand))\n    products = range(len(supply[0]))\n\n    model = pyo.ConcreteModel()\n\n    model.x = pyo.Var(origins, dests, products, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mod):\n        return sum(cost[i][j][k] * mod.x[i, j, k]\n                   for i in origins for j in dests for k in products)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def supply_rule(mod, i, k):\n        return sum(mod.x[i, j, k] for j in dests) == supply[i][k]\n\n    model.supply_con = pyo.Constraint(origins, products, rule=supply_rule)\n\n    def demand_rule(mod, j, k):\n        return sum(mod.x[i, j, k] for i in origins) == demand[j][k]\n\n    model.demand_con = pyo.Constraint(dests, products, rule=demand_rule)\n\n    def cap_rule(mod, i, j):\n        return sum(mod.x[i, j, k] for k in products) <= capacity[i][j]\n\n    model.cap_con = pyo.Constraint(origins, dests, rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 5156,
+ "output_tokens": 3927,
+ "thinking_tokens": 3466
+}

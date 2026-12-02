@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_BPP_33",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    item_sizes = params[\"item_sizes\"]\n    block_capacity = params[\"block_capacity\"]\n    n = len(item_sizes)\n    items = range(n)\n    bins = range(n)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(items, bins, domain=pyo.Binary)\n    model.y = pyo.Var(bins, domain=pyo.Binary)\n    def obj_rule(mdl):\n        return sum(mdl.y[b] for b in bins)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n    def assign_rule(mdl, i):\n        return sum(mdl.x[i, b] for b in bins) == 1\n    model.assign = pyo.Constraint(items, rule=assign_rule)\n    def capacity_rule(mdl, b):\n        return sum(item_sizes[i] * mdl.x[i, b] for i in items) <= block_capacity * mdl.y[b]\n    model.capacity = pyo.Constraint(bins, rule=capacity_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 3876,
+ "output_tokens": 2668,
+ "thinking_tokens": 2314
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_28",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    car_capacity = params[\"car_capacity\"]\n    participant_assignment_limit = params[\"participant_assignment_limit\"]\n\n    model = pyo.ConcreteModel()\n\n    participants = range(7)\n    cars = range(6)\n    preferences = {\n        0: [2],\n        1: [0],\n        2: [0, 1],\n        3: [1],\n        4: [1],\n        5: [],\n        6: [3],\n    }\n    possible = [(p, c) for p in participants for c in preferences[p]]\n\n    model.assign = pyo.Var(possible, domain=pyo.Binary)\n\n    model.objective = pyo.Objective(\n        expr=sum(model.assign[p, c] for (p, c) in possible),\n        sense=pyo.maximize,\n    )\n\n    def participant_limit_rule(mdl, p):\n        terms = [mdl.assign[p, c] for c in preferences[p]]\n        if not terms:\n            if participant_assignment_limit >= 0:\n                return pyo.Constraint.Feasible\n            return pyo.Constraint.Infeasible\n        return sum(terms) <= participant_assignment_limit\n\n    def car_limit_rule(mdl, c):\n        terms = [mdl.assign[p, c] for p in participants if c in preferences[p]]\n        if not terms:\n            if car_capacity >= 0:\n                return pyo.Constraint.Feasible\n            return pyo.Constraint.Infeasible\n        return sum(terms) <= car_capacity\n\n    model.participant_limit = pyo.Constraint(participants, rule=participant_limit_rule)\n    model.car_limit = pyo.Constraint(cars, rule=car_limit_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4568,
+ "output_tokens": 4134,
+ "thinking_tokens": 3633
+}

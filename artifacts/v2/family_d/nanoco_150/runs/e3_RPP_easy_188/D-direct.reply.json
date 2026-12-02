@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_RPP_easy_188",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport itertools\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    distance = params[\"distance_matrix\"]\n    nodes = list(range(7))\n    all_edges = [(i, j) for i in nodes for j in nodes if i < j]\n    req_edges = [(0, 1), (0, 5), (1, 5), (1, 6), (2, 3), (4, 6)]\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(all_edges, domain=pyo.NonNegativeIntegers)\n    for e in req_edges:\n        model.x[e].setlb(1)\n    model.z = pyo.Var(nodes, domain=pyo.NonNegativeIntegers)\n\n    def parity_rule(m, v):\n        return sum(m.x[i, j] for (i, j) in all_edges if i == v or j == v) == 2 * m.z[v]\n\n    model.parity = pyo.Constraint(nodes, rule=parity_rule)\n\n    model.connectivity = pyo.ConstraintList()\n    other = [1, 2, 3, 4, 5, 6]\n    for r in range(1, 7):\n        for S in itertools.combinations(other, r):\n            Sset = set(S)\n            cut_expr = sum(\n                model.x[(i, j)]\n                for (i, j) in all_edges\n                if (i in Sset) != (j in Sset)\n            )\n            model.connectivity.add(cut_expr >= 1)\n\n    def obj_rule(m):\n        return sum(distance[i][j] * m.x[i, j] for (i, j) in all_edges)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4421,
+ "output_tokens": 10105,
+ "thinking_tokens": 9585
+}

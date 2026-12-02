@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_36320",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    model.P = pyo.Set(initialize=[0, 1])\n    model.L = pyo.Set(initialize=[0, 1])\n\n    cost = {0: params[\"cost_plane0\"], 1: params[\"cost_plane1\"]}\n    cap = {0: params[\"capacity_plane0\"], 1: params[\"capacity_plane1\"]}\n    fleet = {0: params[\"fleet_plane0\"], 1: params[\"fleet_plane1\"]}\n    max_trips = {0: params[\"max_trips_plane0\"], 1: params[\"max_trips_plane1\"]}\n    demand = params[\"demand_0to1\"]\n\n    model.init_idle = pyo.Var(model.P, model.L, within=pyo.NonNegativeIntegers)\n    model.remain_idle = pyo.Var(model.P, model.L, within=pyo.NonNegativeIntegers)\n    model.dispatch = pyo.Var(model.P, model.L, model.L, within=pyo.NonNegativeIntegers)\n\n    def obj_rule(m):\n        return sum(cost[p] * (m.dispatch[p, 0, 1] + m.dispatch[p, 1, 0]) for p in m.P)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def balance_rule(m, p, loc):\n        return m.init_idle[p, loc] == m.remain_idle[p, loc] + sum(\n            m.dispatch[p, loc, other] for other in m.L if other != loc\n        )\n    model.balance = pyo.Constraint(model.P, model.L, rule=balance_rule)\n\n    def fleet_rule(m, p):\n        return sum(m.init_idle[p, loc] for loc in m.L) <= fleet[p]\n    model.fleet_con = pyo.Constraint(model.P, rule=fleet_rule)\n\n    def max_trip_rule(m, p):\n        return m.dispatch[p, 0, 1] <= max_trips[p]\n    model.max_trip_con = pyo.Constraint(model.P, rule=max_trip_rule)\n\n    def no_return_rule(m, p):\n        return m.dispatch[p, 1, 0] == 0\n    model.no_return = pyo.Constraint(model.P, rule=no_return_rule)\n\n    def no_self_rule(m, p, loc):\n        return m.dispatch[p, loc, loc] == 0\n    model.no_self = pyo.Constraint(model.P, model.L, rule=no_self_rule)\n\n    def demand_rule(m):\n        return sum(cap[p] * m.dispatch[p, 0, 1] for p in m.P) >= demand\n    model.demand_con = pyo.Constraint(rule=demand_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4103,
+ "output_tokens": 8490,
+ "thinking_tokens": 7700
+}

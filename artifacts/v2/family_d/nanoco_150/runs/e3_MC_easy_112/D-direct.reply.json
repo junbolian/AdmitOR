@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MC_easy_112",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacities = params[\"arc_capacities\"]\n    arc_list = [\n        (0, 1), (0, 6), (0, 8), (1, 2), (2, 3), (2, 7), (3, 4),\n        (4, 5), (4, 7), (4, 8), (5, 6), (6, 7), (6, 8), (7, 8), (8, 9)\n    ]\n    cap = {arc_list[k]: capacities[k] for k in range(len(arc_list))}\n    model = pyo.ConcreteModel()\n    model.ARCS = pyo.Set(initialize=arc_list, dimen=2)\n    model.flow = pyo.Var(model.ARCS, domain=pyo.NonNegativeReals)\n\n    def capacity_rule(mod, i, j):\n        return mod.flow[i, j] <= cap[i, j]\n    model.capacity = pyo.Constraint(model.ARCS, rule=capacity_rule)\n\n    def balance_rule(mod, n):\n        inflow = sum(mod.flow[i, j] for i, j in mod.ARCS if j == n)\n        outflow = sum(mod.flow[i, j] for i, j in mod.ARCS if i == n)\n        return inflow == outflow\n    model.balance = pyo.Constraint(range(1, 9), rule=balance_rule)\n\n    def objective_rule(mod):\n        return sum(mod.flow[i, j] for i, j in mod.ARCS if i == 0)\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4386,
+ "output_tokens": 6900,
+ "thinking_tokens": 6402
+}

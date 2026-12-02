@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_165033",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacity = params[\"capacity\"]\n    values = params[\"values\"]\n    weights = params[\"weights\"]\n    n_items = len(values)\n    model = pyo.ConcreteModel()\n    model.ITEMS = pyo.RangeSet(0, n_items - 1)\n    model.select = pyo.Var(model.ITEMS, domain=pyo.Binary)\n\n    def objective_rule(mdl):\n        return sum(values[i] * mdl.select[i] for i in mdl.ITEMS)\n\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n\n    def capacity_rule(mdl):\n        return sum(weights[i] * mdl.select[i] for i in mdl.ITEMS) <= capacity\n\n    model.capacity_limit = pyo.Constraint(rule=capacity_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4112,
+ "output_tokens": 2613,
+ "thinking_tokens": 2326
+}

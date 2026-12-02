@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_HCLP_90",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    installation_cost = params[\"installation_cost\"]\n    district_x = params[\"district_x\"]\n    district_y = params[\"district_y\"]\n    site_x = params[\"site_x\"]\n    site_y = params[\"site_y\"]\n    demand = params[\"demand\"]\n    distance = params[\"distance\"]\n    grant_revenue = params[\"grant_revenue\"]\n    coverage_radius = params[\"coverage_radius\"]\n    precision_radius = params[\"precision_radius\"]\n\n    n_sites = 10\n    n_districts = 27\n\n    model = pyo.ConcreteModel()\n    model.sites = pyo.RangeSet(0, n_sites - 1)\n    model.districts = pyo.RangeSet(0, n_districts - 1)\n\n    model.y = pyo.Var(model.sites, domain=pyo.Binary)\n    model.z = pyo.Var(model.districts, domain=pyo.Binary)\n\n    def obj_rule(m):\n        return (\n            sum(installation_cost[j] * m.y[j] for j in m.sites)\n            - sum(grant_revenue[i] * m.z[i] for i in m.districts)\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def coverage_rule(m, i):\n        expr = 0 * m.y[0]\n        for j in m.sites:\n            if distance[i][j] <= coverage_radius:\n                expr += m.y[j]\n        return expr >= 1\n\n    model.coverage = pyo.Constraint(model.districts, rule=coverage_rule)\n\n    def precision_rule(m, i):\n        expr = 0 * m.y[0]\n        for j in m.sites:\n            if distance[i][j] <= precision_radius:\n                expr += m.y[j]\n        return m.z[i] <= expr\n\n    model.precision = pyo.Constraint(model.districts, rule=precision_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 5983,
+ "output_tokens": 6624,
+ "thinking_tokens": 6049
+}

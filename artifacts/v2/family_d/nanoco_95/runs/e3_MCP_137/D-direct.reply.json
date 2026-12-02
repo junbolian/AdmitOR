@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MCP_137",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    durations = params[\"durations\"]\n    interference_edges = params[\"interference_edges\"]\n    n = len(durations)\n    edges = [tuple(e) for e in interference_edges]\n    M = sum(durations)\n\n    model = pyo.ConcreteModel()\n    model.devices = pyo.RangeSet(0, n - 1)\n    model.edges = pyo.Set(initialize=edges, dimen=2)\n\n    model.start = pyo.Var(model.devices, domain=pyo.NonNegativeReals)\n    model.horizon = pyo.Var(domain=pyo.NonNegativeReals)\n    model.before = pyo.Var(model.edges, domain=pyo.Binary)\n\n    def end_rule(m, i):\n        return m.start[i] + durations[i] <= m.horizon\n\n    model.end_con = pyo.Constraint(model.devices, rule=end_rule)\n\n    def no_overlap1(m, i, j):\n        return m.start[i] + durations[i] <= m.start[j] + M * (1 - m.before[i, j])\n\n    def no_overlap2(m, i, j):\n        return m.start[j] + durations[j] <= m.start[i] + M * m.before[i, j]\n\n    model.no_ov1 = pyo.Constraint(model.edges, rule=no_overlap1)\n    model.no_ov2 = pyo.Constraint(model.edges, rule=no_overlap2)\n\n    model.obj = pyo.Objective(expr=model.horizon, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 3966,
+ "output_tokens": 4345,
+ "thinking_tokens": 3876
+}

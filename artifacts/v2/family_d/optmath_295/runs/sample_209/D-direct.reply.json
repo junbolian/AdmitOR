@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_209",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    availability = params[\"availability\"]\n    requirements = params[\"requirements\"]\n    cost = params[\"cost\"]\n    limit = params[\"limit\"]\n    n_persons = len(availability)\n    n_projects = len(requirements)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(range(n_persons), range(n_projects), domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(\n        expr=sum(cost[i][j] * model.x[i, j] for i in range(n_persons) for j in range(n_projects)),\n        sense=pyo.minimize,\n    )\n    model.person_limit = pyo.Constraint(\n        range(n_persons),\n        rule=lambda m, i: sum(m.x[i, j] for j in range(n_projects)) <= availability[i],\n    )\n    model.project_req = pyo.Constraint(\n        range(n_projects),\n        rule=lambda m, j: sum(m.x[i, j] for i in range(n_persons)) == requirements[j],\n    )\n    model.pair_limit = pyo.Constraint(\n        range(n_persons),\n        range(n_projects),\n        rule=lambda m, i, j: m.x[i, j] <= limit[i][j],\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5115,
+ "output_tokens": 3189,
+ "thinking_tokens": 2771
+}

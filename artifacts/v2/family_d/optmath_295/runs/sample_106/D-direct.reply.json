@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_106",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    assets = [0, 1, 2, 3]\n    model = pyo.ConcreteModel()\n    model.weight = pyo.Var(assets, bounds=(params[\"weight_lower_bound\"], params[\"weight_upper_bound\"]))\n    model.obj = pyo.Objective(expr=sum(model.weight[a] ** 2 for a in assets), sense=pyo.minimize)\n    model.ret_con = pyo.Constraint(expr=sum(params[\"returns\"][a] * model.weight[a] for a in assets) >= params[\"min_return\"])\n    model.sum_con = pyo.Constraint(expr=sum(model.weight[a] for a in assets) == params[\"weight_sum_target\"])\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3950,
+ "output_tokens": 13477,
+ "thinking_tokens": 13209
+}

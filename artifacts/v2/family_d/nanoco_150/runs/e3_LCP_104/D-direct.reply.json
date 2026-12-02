@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_LCP_104",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    num_tasks = params[\"num_tasks\"]\n    num_nodes = params[\"num_nodes\"]\n    num_conflict_pairs = params[\"num_conflict_pairs\"]\n    conflict_pairs = params[\"conflict_pairs\"]\n    allowable_nodes = params[\"allowable_nodes\"]\n\n    model = pyo.ConcreteModel()\n    model.tasks = pyo.RangeSet(0, num_tasks - 1)\n    model.nodes = pyo.RangeSet(0, num_nodes - 1)\n\n    model.x = pyo.Var(model.tasks, model.nodes, domain=pyo.Binary)\n    model.max_node = pyo.Var(domain=pyo.NonNegativeReals)\n\n    def assign_rule(m, t):\n        return sum(m.x[t, n] for n in allowable_nodes[t]) == 1\n    model.assign = pyo.Constraint(model.tasks, rule=assign_rule)\n\n    def not_allow_rule(m, t, n):\n        if n not in allowable_nodes[t]:\n            return m.x[t, n] == 0\n        return pyo.Constraint.Skip\n    model.not_allow = pyo.Constraint(model.tasks, model.nodes, rule=not_allow_rule)\n\n    def conflict_rule(m, p, n):\n        t1, t2 = conflict_pairs[p]\n        return m.x[t1, n] + m.x[t2, n] <= 1\n    model.conflicts = pyo.Constraint(range(num_conflict_pairs), model.nodes, rule=conflict_rule)\n\n    def max_rule(m, t, n):\n        return m.max_node >= n * m.x[t, n]\n    model.max_constr = pyo.Constraint(model.tasks, model.nodes, rule=max_rule)\n\n    model.obj = pyo.Objective(expr=model.max_node, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4644,
+ "output_tokens": 5162,
+ "thinking_tokens": 4610
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_144925",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    n_periods = 5\n    model.periods = pyo.RangeSet(0, n_periods - 1)\n    model.setup = pyo.Var(model.periods, domain=pyo.Binary)\n    model.produce = pyo.Var(model.periods, domain=pyo.NonNegativeReals)\n    model.inv = pyo.Var(model.periods, domain=pyo.NonNegativeReals)\n    model.back = pyo.Var(model.periods, domain=pyo.NonNegativeReals)\n\n    def prod_cap_rule(mod, t):\n        return mod.produce[t] <= params[\"production_capacity\"] * mod.setup[t]\n    model.prod_cap = pyo.Constraint(model.periods, rule=prod_cap_rule)\n\n    def bal_rule(mod, t):\n        if t == 0:\n            return mod.produce[t] + mod.back[t] == params[\"demand\"][t] + mod.inv[t]\n        else:\n            return (mod.produce[t] + mod.inv[t - 1] + mod.back[t]\n                    == params[\"demand\"][t] + mod.inv[t] + mod.back[t - 1])\n    model.balance = pyo.Constraint(model.periods, rule=bal_rule)\n\n    model.final_inv = pyo.Constraint(expr=model.inv[n_periods - 1] == 0)\n    model.final_back = pyo.Constraint(expr=model.back[n_periods - 1] == 0)\n\n    def objective_rule(mod):\n        return sum(\n            params[\"fixed_setup_cost\"][t] * mod.setup[t]\n            + params[\"variable_production_cost\"][t] * mod.produce[t]\n            + params[\"inventory_holding_cost\"][t] * mod.inv[t]\n            + params[\"backlog_penalty\"][t] * mod.back[t]\n            for t in mod.periods\n        )\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4283,
+ "output_tokens": 12731,
+ "thinking_tokens": 12138
+}

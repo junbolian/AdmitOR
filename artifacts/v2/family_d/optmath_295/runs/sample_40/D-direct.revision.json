@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_40",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    demand = params[\"demand\"]\n    profit0 = params[\"profit_company0\"]\n    profit1 = params[\"profit_company1\"]\n\n    def cell(data, i, j):\n        # Nested market-major lists, or a flat market-major sequence of length 12.\n        try:\n            return data[i][j]\n        except TypeError:\n            return data[i * 3 + j]\n\n    model = pyo.ConcreteModel()\n    markets = range(4)\n    products = range(3)\n    companies = (0, 1)\n\n    model.supply = pyo.Var(companies, markets, products, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mod):\n        return sum(\n            cell(profit0, mkt, prd) * mod.supply[0, mkt, prd]\n            + cell(profit1, mkt, prd) * mod.supply[1, mkt, prd]\n            for mkt in markets\n            for prd in products\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def demand_rule(mod, mkt, prd):\n        return (\n            mod.supply[0, mkt, prd] + mod.supply[1, mkt, prd]\n            == cell(demand, mkt, prd)\n        )\n\n    model.demand_con = pyo.Constraint(markets, products, rule=demand_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except (ValueError, TypeError):\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5029,
+ "output_tokens": 7297,
+ "thinking_tokens": 6859
+}

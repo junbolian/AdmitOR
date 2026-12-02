@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_188937",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    production_cost = params[\"production_cost\"]\n    holding_cost = params[\"holding_cost\"]\n    backlog_cost = params[\"backlog_cost\"]\n    setup_cost = params[\"setup_cost\"]\n    production_capacity = params[\"production_capacity\"]\n    demand = params[\"demand\"]\n    T = params[\"period_count\"]\n\n    model = pyo.ConcreteModel()\n    model.periods = pyo.RangeSet(0, T - 1)\n\n    model.produce = pyo.Var(model.periods, domain=pyo.NonNegativeReals)\n    model.setup = pyo.Var(model.periods, domain=pyo.Binary)\n    model.inv = pyo.Var(model.periods, domain=pyo.NonNegativeReals)\n    model.back = pyo.Var(model.periods, domain=pyo.NonNegativeReals)\n\n    def objective_rule(m):\n        return sum(\n            production_cost[t] * m.produce[t]\n            + holding_cost[t] * m.inv[t]\n            + backlog_cost[t] * m.back[t]\n            + setup_cost[t] * m.setup[t]\n            for t in m.periods\n        )\n\n    model.total_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def capacity_rule(m, t):\n        return m.produce[t] <= production_capacity * m.setup[t]\n\n    model.capacity = pyo.Constraint(model.periods, rule=capacity_rule)\n\n    def balance_rule(m, t):\n        prev_inv = 0 if t == 0 else m.inv[t - 1]\n        prev_back = 0 if t == 0 else m.back[t - 1]\n        return prev_inv + m.produce[t] + m.back[t] == demand[t] + m.inv[t] + prev_back\n\n    model.balance = pyo.Constraint(model.periods, rule=balance_rule)\n\n    model.terminal_inv = pyo.Constraint(expr=model.inv[T - 1] == 0)\n    model.terminal_back = pyo.Constraint(expr=model.back[T - 1] == 0)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4076,
+ "output_tokens": 5054,
+ "thinking_tokens": 4435
+}

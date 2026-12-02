@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_95039",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    pair_list = [\n        (0, 4), (0, 6),\n        (1, 1), (1, 5),\n        (2, 0), (2, 2), (2, 6),\n        (3, 1), (3, 5),\n        (4, 4), (4, 6),\n        (5, 0), (5, 4), (5, 5),\n    ]\n    pref_name = {\n        (0, 4): \"preference_0_4\",\n        (0, 6): \"preference_0_6\",\n        (1, 1): \"preference_1_1\",\n        (1, 5): \"preference_1_5\",\n        (2, 0): \"preference_2_0\",\n        (2, 2): \"preference_2_2\",\n        (2, 6): \"preference_2_6\",\n        (3, 1): \"preference_3_1\",\n        (3, 5): \"preference_3_5\",\n        (4, 4): \"preference_4_4\",\n        (4, 6): \"preference_4_6\",\n        (5, 0): \"preference_5_0\",\n        (5, 4): \"preference_5_4\",\n        (5, 5): \"preference_5_5\",\n    }\n    model.pairs = pyo.Set(initialize=pair_list)\n    model.x = pyo.Var(model.pairs, domain=pyo.Binary)\n\n    def pref_rule(m, p, c):\n        return m.x[p, c] <= params[pref_name[(p, c)]]\n    model.pref_con = pyo.Constraint(model.pairs, rule=pref_rule)\n\n    def part_rule(m, p):\n        rel = [c for (pp, c) in pair_list if pp == p]\n        return sum(m.x[p, c] for c in rel) <= params[\"participant_capacity\"]\n    model.part_con = pyo.Constraint(range(6), rule=part_rule)\n\n    def car_rule(m, c):\n        rel = [p for (p, cc) in pair_list if cc == c]\n        if len(rel) == 0:\n            return pyo.Constraint.Skip\n        return sum(m.x[p, c] for p in rel) <= params[\"car_capacity\"]\n    model.car_con = pyo.Constraint(range(7), rule=car_rule)\n\n    def obj_rule(m):\n        return sum(m.x[p, c] for (p, c) in pair_list)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except ValueError:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4624,
+ "output_tokens": 6531,
+ "thinking_tokens": 5775
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_46",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n\n    L = range(9)\n    OD = range(10)\n    od_lines = [\n        [0, 3, 4, 5, 6],\n        [2, 7, 8],\n        [0, 3, 5, 7],\n        [8],\n        [3, 6, 7, 8],\n        [2, 8],\n        [1, 5, 7],\n        [5],\n        [3, 5, 8],\n        [3, 5]\n    ]\n\n    fixed_cost = params[\"fixed_cost\"]\n    operational_cost = params[\"operational_cost\"]\n    penalty_cost = params[\"penalty_cost\"]\n    demand = params[\"demand\"]\n    min_freq = params[\"min_frequency\"]\n    max_freq = params[\"max_frequency\"]\n    vehicle_limit = params[\"total_vehicle_limit\"]\n    veh_per_freq = params[\"vehicle_usage_per_frequency\"]\n\n    model.y = pyo.Var(L, domain=pyo.Binary)\n    model.f = pyo.Var(L, domain=pyo.NonNegativeReals)\n    model.u = pyo.Var(OD, domain=pyo.NonNegativeReals)\n\n    def obj_expr(m):\n        return (\n            sum(fixed_cost[l] * m.y[l] for l in L)\n            + sum(operational_cost[l] * m.f[l] for l in L)\n            + sum(penalty_cost[o] * m.u[o] for o in OD)\n        )\n    model.obj = pyo.Objective(rule=obj_expr, sense=pyo.minimize)\n\n    def min_freq_rule(m, l):\n        return m.f[l] >= min_freq * m.y[l]\n    model.min_freq_con = pyo.Constraint(L, rule=min_freq_rule)\n\n    def max_freq_rule(m, l):\n        return m.f[l] <= max_freq * m.y[l]\n    model.max_freq_con = pyo.Constraint(L, rule=max_freq_rule)\n\n    def vehicle_rule(m):\n        return sum(veh_per_freq[l] * m.f[l] for l in L) <= vehicle_limit\n    model.vehicle_con = pyo.Constraint(rule=vehicle_rule)\n\n    def demand_rule(m, o):\n        return sum(m.f[l] for l in od_lines[o]) + m.u[o] >= demand[o]\n    model.demand_con = pyo.Constraint(OD, rule=demand_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4843,
+ "output_tokens": 13078,
+ "thinking_tokens": 12352
+}

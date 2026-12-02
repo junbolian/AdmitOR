@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_193348",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    producer_capacity = params[\"producer_capacity\"]\n    contract_demand = params[\"contract_demand\"]\n    contract_min_producers = params[\"contract_min_producers\"]\n    producer_min_delivery = params[\"producer_min_delivery\"]\n    raw_cost = params[\"cost\"]\n\n    n_prod = 4\n    n_cont = 6\n\n    if isinstance(raw_cost[0], (list, tuple)):\n        cost = raw_cost\n    else:\n        cost = [[raw_cost[p * n_cont + c] for c in range(n_cont)] for p in range(n_prod)]\n\n    model = pyo.ConcreteModel()\n    model.P = pyo.RangeSet(0, n_prod - 1)\n    model.C = pyo.RangeSet(0, n_cont - 1)\n\n    model.x = pyo.Var(model.P, model.C, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(model.P, model.C, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(cost[p][c] * mdl.x[p, c] for p in mdl.P for c in mdl.C)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cap_rule(mdl, p):\n        return sum(mdl.x[p, c] for c in mdl.C) <= producer_capacity[p]\n    model.cap_con = pyo.Constraint(model.P, rule=cap_rule)\n\n    def dem_rule(mdl, c):\n        return sum(mdl.x[p, c] for p in mdl.P) >= contract_demand[c]\n    model.dem_con = pyo.Constraint(model.C, rule=dem_rule)\n\n    def nprod_rule(mdl, c):\n        return sum(mdl.y[p, c] for p in mdl.P) >= contract_min_producers[c]\n    model.nprod_con = pyo.Constraint(model.C, rule=nprod_rule)\n\n    def min_del_rule(mdl, p, c):\n        return mdl.x[p, c] >= producer_min_delivery[p] * mdl.y[p, c]\n    model.min_del_con = pyo.Constraint(model.P, model.C, rule=min_del_rule)\n\n    def link_rule(mdl, p, c):\n        return mdl.x[p, c] <= producer_capacity[p] * mdl.y[p, c]\n    model.link_con = pyo.Constraint(model.P, model.C, rule=link_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4229,
+ "output_tokens": 5654,
+ "thinking_tokens": 4924
+}

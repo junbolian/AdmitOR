@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_GCP_83",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n = params[\"num_variables\"]\n    pairs = params[\"interference_pairs\"]\n    model = pyo.ConcreteModel()\n    model.V = pyo.RangeSet(0, n - 1)\n    model.R = pyo.RangeSet(0, n - 1)\n    model.x = pyo.Var(model.V, model.R, domain=pyo.Binary)\n    model.y = pyo.Var(model.R, domain=pyo.Binary)\n    model.obj = pyo.Objective(expr=pyo.summation(model.y), sense=pyo.minimize)\n\n    def assign_rule(m, v):\n        return sum(m.x[v, r] for r in m.R) == 1\n    model.assign = pyo.Constraint(model.V, rule=assign_rule)\n\n    model.inter = pyo.ConstraintList()\n    for pair in pairs:\n        u, v = pair[0], pair[1]\n        for r in model.R:\n            model.inter.add(model.x[u, r] + model.x[v, r] <= 1)\n\n    def use_rule(m, v, r):\n        return m.x[v, r] <= m.y[r]\n    model.use = pyo.Constraint(model.V, model.R, rule=use_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4019,
+ "output_tokens": 4894,
+ "thinking_tokens": 4482
+}

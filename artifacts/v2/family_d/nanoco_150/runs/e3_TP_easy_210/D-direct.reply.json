@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_TP_easy_210",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n\n    sources = [0, 1, 2]\n    sinks = [3, 4, 5, 6]\n    arcs = [(i, j) for i in sources for j in sinks]\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(arcs, domain=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(cost[k] * m.x[arcs[k]] for k in range(len(arcs)))\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def supply_rule(m, i):\n        return sum(m.x[i, j] for j in sinks) == supply[i]\n    model.supply_con = pyo.Constraint(sources, rule=supply_rule)\n\n    def demand_rule(m, j):\n        return sum(m.x[i, j] for i in sources) == demand[j - 3]\n    model.demand_con = pyo.Constraint(sinks, rule=demand_rule)\n\n    def cap_rule(m, k):\n        return m.x[arcs[k]] <= capacity[k]\n    model.cap_con = pyo.Constraint(range(len(arcs)), rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4343,
+ "output_tokens": 2776,
+ "thinking_tokens": 2350
+}

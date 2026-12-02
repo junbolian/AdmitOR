@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_145",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    educational_value = params[\"educational_value\"]\n    cost = params[\"cost\"]\n    budget = params[\"budget\"]\n\n    model = pyo.ConcreteModel()\n    n = len(educational_value)\n    model.I = pyo.RangeSet(0, n - 1)\n    model.x = pyo.Var(model.I, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(educational_value[i] * model.x[i] for i in model.I),\n        sense=pyo.maximize,\n    )\n    model.budget_con = pyo.Constraint(\n        expr=sum(cost[i] * model.x[i] for i in model.I) <= budget\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 4494,
+ "output_tokens": 1725,
+ "thinking_tokens": 1452
+}

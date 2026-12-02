@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_217",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    teams = list(range(1, 12))\n    team_cost = params[\"team_cost\"]\n    req_min_teams = params[\"req_min_teams\"]\n    coverage_sets = [\n        [1, 4, 5],\n        [2, 7, 8, 9, 10],\n        [1, 2, 4, 5],\n        [2, 3, 5, 6, 8, 9],\n        [1, 11],\n        [5, 6, 7, 8],\n        [2, 6, 9],\n        [1, 2, 3, 8, 9],\n        [1, 4, 7],\n        [2, 3, 7, 10],\n        [3, 4, 5, 7, 8],\n        [1, 4, 5, 8, 9, 10],\n        [1, 3, 5, 7, 8, 9, 10],\n        [1, 3, 4, 5, 6, 8, 10, 11],\n        [3, 8, 9, 11],\n        [2, 5, 6, 11],\n        [3, 8, 11],\n        [3, 4, 6, 8, 9, 10],\n        [1, 4, 5, 9],\n        [1, 5, 6, 10],\n    ]\n    model.x = pyo.Var(teams, domain=pyo.Binary)\n    def objective_rule(mdl):\n        return sum(team_cost[t - 1] * mdl.x[t] for t in teams)\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n    def coverage_rule(mdl, r):\n        return sum(mdl.x[t] for t in coverage_sets[r]) >= req_min_teams[r]\n    model.coverage = pyo.Constraint(range(len(coverage_sets)), rule=coverage_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4354,
+ "output_tokens": 4830,
+ "thinking_tokens": 4224
+}

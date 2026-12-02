@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_203",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    consultant_hours = params[\"consultant_hours\"]\n    project_hours = params[\"project_hours\"]\n    capacity = params[\"capacity\"]\n    cost = params[\"cost\"]\n    n_consultants = len(consultant_hours)\n    n_projects = len(project_hours)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(range(n_consultants), range(n_projects), domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(range(n_consultants), range(n_projects), domain=pyo.Binary)\n    model.consultant_con = pyo.Constraint(\n        range(n_consultants),\n        rule=lambda m, i: sum(m.x[i, j] for j in range(n_projects)) == consultant_hours[i]\n    )\n    model.project_con = pyo.Constraint(\n        range(n_projects),\n        rule=lambda m, j: sum(m.x[i, j] for i in range(n_consultants)) == project_hours[j]\n    )\n    model.cap_con = pyo.Constraint(\n        range(n_consultants),\n        range(n_projects),\n        rule=lambda m, i, j: m.x[i, j] <= capacity[i][j] * m.y[i, j]\n    )\n    model.obj = pyo.Objective(\n        expr=sum(cost[i][j] * model.y[i, j] for i in range(n_consultants) for j in range(n_projects)),\n        sense=pyo.minimize\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3987,
+ "output_tokens": 13004,
+ "thinking_tokens": 12527
+}

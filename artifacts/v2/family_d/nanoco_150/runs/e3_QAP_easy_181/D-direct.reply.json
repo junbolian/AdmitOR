@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_QAP_easy_181",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    flow = params[\"flow\"]\n    distance = params[\"distance\"]\n    n = 4\n    model = pyo.ConcreteModel()\n    model.W = pyo.RangeSet(0, n - 1)\n    model.L = pyo.RangeSet(0, n - 1)\n    model.x = pyo.Var(model.W, model.L, domain=pyo.Binary)\n    model.z = pyo.Var(model.W, model.W, model.L, model.L, domain=pyo.NonNegativeReals)\n\n    def assign_workstation(m, w):\n        return sum(m.x[w, loc] for loc in m.L) == 1\n    model.assign_workstation = pyo.Constraint(model.W, rule=assign_workstation)\n\n    def assign_location(m, loc):\n        return sum(m.x[w, loc] for w in m.W) == 1\n    model.assign_location = pyo.Constraint(model.L, rule=assign_location)\n\n    def z_le_x1(m, w1, w2, l1, l2):\n        return m.z[w1, w2, l1, l2] <= m.x[w1, l1]\n    model.z_le_x1 = pyo.Constraint(model.W, model.W, model.L, model.L, rule=z_le_x1)\n\n    def z_le_x2(m, w1, w2, l1, l2):\n        return m.z[w1, w2, l1, l2] <= m.x[w2, l2]\n    model.z_le_x2 = pyo.Constraint(model.W, model.W, model.L, model.L, rule=z_le_x2)\n\n    def z_ge_sum(m, w1, w2, l1, l2):\n        return m.z[w1, w2, l1, l2] >= m.x[w1, l1] + m.x[w2, l2] - 1\n    model.z_ge_sum = pyo.Constraint(model.W, model.W, model.L, model.L, rule=z_ge_sum)\n\n    def total_cost(m):\n        return sum(\n            flow[w1][w2] * distance[l1][l2] * m.z[w1, w2, l1, l2]\n            for w1 in m.W for w2 in m.W for l1 in m.L for l2 in m.L\n        )\n    model.obj = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4287,
+ "output_tokens": 5288,
+ "thinking_tokens": 4552
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MCLP_129",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    num_select = params[\"num_towers_to_select\"]\n    radius = params[\"service_radius_km\"]\n    demands = params[\"community_demands\"]\n    distances = params[\"distance_matrix\"]\n\n    n_communities = len(demands)\n    n_sites = len(distances[0])\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_communities - 1)\n    model.J = pyo.RangeSet(0, n_sites - 1)\n\n    model.select_site = pyo.Var(model.J, domain=pyo.Binary)\n    model.cover_comm = pyo.Var(model.I, domain=pyo.Binary)\n\n    cover_options = []\n    for i in range(n_communities):\n        sites_that_cover = [j for j in range(n_sites) if distances[i][j] <= radius]\n        cover_options.append(sites_that_cover)\n\n    def coverage_constraint(mdl, i):\n        return mdl.cover_comm[i] <= sum(mdl.select_site[j] for j in cover_options[i])\n\n    model.coverage = pyo.Constraint(model.I, rule=coverage_constraint)\n    model.cardinality = pyo.Constraint(\n        expr=sum(model.select_site[j] for j in model.J) == num_select\n    )\n    model.total_value = pyo.Objective(\n        expr=sum(demands[i] * model.cover_comm[i] for i in model.I),\n        sense=pyo.maximize,\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_value))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"optimization failed\"}\n```",
+ "input_tokens": 5711,
+ "output_tokens": 3118,
+ "thinking_tokens": 2645
+}

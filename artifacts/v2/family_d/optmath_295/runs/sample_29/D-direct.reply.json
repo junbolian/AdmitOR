@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_29",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_cost = params[\"fixed_cost\"]\n    shipping_cost = params[\"shipping_cost\"]\n    demand = params[\"demand\"]\n    capacity = params[\"capacity\"]\n\n    F = range(5)\n    C = range(7)\n\n    model = pyo.ConcreteModel()\n\n    model.y = pyo.Var(F, domain=pyo.Binary)\n    model.x = pyo.Var(F, C, domain=pyo.NonNegativeReals)\n\n    model.obj = pyo.Objective(\n        expr=(\n            sum(fixed_cost[i] * model.y[i] for i in F)\n            + sum(shipping_cost[i][j] * model.x[i, j] for i in F for j in C)\n        ),\n        sense=pyo.minimize,\n    )\n\n    def demand_rule(mod, j):\n        return sum(mod.x[i, j] for i in F) == demand[j]\n\n    model.demand_con = pyo.Constraint(C, rule=demand_rule)\n\n    def cap_rule(mod, i):\n        return sum(mod.x[i, j] for j in C) <= capacity[i] * mod.y[i]\n\n    model.cap_con = pyo.Constraint(F, rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4621,
+ "output_tokens": 3167,
+ "thinking_tokens": 2769
+}

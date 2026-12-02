@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_232",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_cost = params[\"fixed_cost\"]\n    variable_cost = params[\"variable_cost\"]\n    capacity = params[\"capacity\"]\n    net_outflow = params[\"net_outflow\"]\n\n    nodes = [0, 1, 2, 3]\n    arcs = [(0, 1), (0, 2), (0, 3), (1, 0), (1, 2), (1, 3),\n            (2, 0), (2, 1), (2, 3), (3, 0), (3, 1), (3, 2)]\n    n_arcs = len(arcs)\n\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(range(n_arcs), domain=pyo.NonNegativeReals)\n    model.open = pyo.Var(range(n_arcs), domain=pyo.Binary)\n\n    def total_cost(mod):\n        return sum(fixed_cost[i] * mod.open[i] + variable_cost[i] * mod.flow[i]\n                   for i in range(n_arcs))\n    model.obj = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    def balance(mod, n):\n        out_f = sum(mod.flow[i] for i, (u, v) in enumerate(arcs) if u == n)\n        in_f = sum(mod.flow[i] for i, (u, v) in enumerate(arcs) if v == n)\n        return out_f - in_f == net_outflow[n]\n    model.balance = pyo.Constraint(nodes, rule=balance)\n\n    def link_cap(mod, i):\n        return mod.flow[i] <= capacity[i] * mod.open[i]\n    model.link_cap = pyo.Constraint(range(n_arcs), rule=link_cap)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4452,
+ "output_tokens": 2679,
+ "thinking_tokens": 2144
+}

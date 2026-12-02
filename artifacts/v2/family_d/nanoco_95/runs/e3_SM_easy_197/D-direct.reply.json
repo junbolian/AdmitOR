@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_SM_easy_197",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supplier_pref = params[\"supplier_pref_positions\"]\n    plant_pref = params[\"plant_pref_positions\"]\n    n = 7\n    S = range(n)\n    P = range(n)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(S, P, within=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(\n            model.x[i, j] * (supplier_pref[i][j] + plant_pref[j][i])\n            for i in S for j in P\n        ),\n        sense=pyo.minimize,\n    )\n\n    def one_supplier(m, i):\n        return sum(m.x[i, j] for j in P) == 1\n\n    model.assign_supplier = pyo.Constraint(S, rule=one_supplier)\n\n    def one_plant(m, j):\n        return sum(m.x[i, j] for i in S) == 1\n\n    model.assign_plant = pyo.Constraint(P, rule=one_plant)\n\n    def no_block(m, i, j):\n        rank_ij = supplier_pref[i][j]\n        better_for_supplier = sum(\n            m.x[i, k] for k in P if supplier_pref[i][k] < rank_ij\n        )\n        rank_ji = plant_pref[j][i]\n        better_for_plant = sum(\n            m.x[k, j] for k in S if plant_pref[j][k] < rank_ji\n        )\n        return m.x[i, j] + better_for_supplier + better_for_plant >= 1\n\n    model.stable = pyo.Constraint(S, P, rule=no_block)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4635,
+ "output_tokens": 4378,
+ "thinking_tokens": 3864
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_160",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_cost = params[\"fixed_cost_dc\"]\n    ship_cost = params[\"shipping_cost\"]\n    demand = params[\"store_demand\"]\n    capacity = params[\"dc_capacity\"]\n\n    n_dc = len(fixed_cost)\n    n_stores = len(demand)\n\n    model = pyo.ConcreteModel()\n\n    model.I = pyo.RangeSet(0, n_dc - 1)\n    model.J = pyo.RangeSet(0, n_stores - 1)\n\n    model.open_dc = pyo.Var(model.I, domain=pyo.Binary)\n    model.flow = pyo.Var(model.I, model.J, domain=pyo.NonNegativeReals)\n\n    def meet_demand(m, j):\n        return sum(m.flow[i, j] for i in m.I) == demand[j]\n\n    model.demand_cstr = pyo.Constraint(model.J, rule=meet_demand)\n\n    def respect_capacity(m, i):\n        return sum(m.flow[i, j] for j in m.J) <= capacity[i] * m.open_dc[i]\n\n    model.capacity_cstr = pyo.Constraint(model.I, rule=respect_capacity)\n\n    def total_cost(m):\n        return (\n            sum(fixed_cost[i] * m.open_dc[i] for i in m.I)\n            + sum(ship_cost[i][j] * m.flow[i, j] for i in m.I for j in m.J)\n        )\n\n    model.total_cost = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4739,
+ "output_tokens": 4251,
+ "thinking_tokens": 3764
+}

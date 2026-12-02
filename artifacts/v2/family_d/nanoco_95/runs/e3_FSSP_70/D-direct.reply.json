@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_FSSP_70",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    p = params[\"processing_times\"]\n    J = [0, 1, 2]\n    stations = [0, 1, 2]\n    pair_list = [(i, j) for i in J for j in J if i < j]\n\n    model = pyo.ConcreteModel()\n    model.C = pyo.Var(J, stations, domain=pyo.NonNegativeReals)\n    model.makespan = pyo.Var(domain=pyo.NonNegativeReals)\n    model.pairs = pyo.Set(initialize=pair_list, dimen=2)\n    model.y = pyo.Var(model.pairs, stations, domain=pyo.Binary)\n\n    total_time = sum(p[j][s] for j in J for s in stations)\n    big_m = 2 * total_time\n\n    model.objective = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n    model.cons = pyo.ConstraintList()\n\n    for j in J:\n        model.cons.add(model.C[j, 0] >= p[j][0])\n        for s in (1, 2):\n            model.cons.add(model.C[j, s] >= model.C[j, s - 1] + p[j][s])\n        model.cons.add(model.makespan >= model.C[j, 2])\n\n    for i, j in pair_list:\n        for s in stations:\n            model.cons.add(\n                model.C[j, s] >= model.C[i, s] + p[j][s] - big_m * (1 - model.y[i, j, s])\n            )\n            model.cons.add(\n                model.C[i, s] >= model.C[j, s] + p[i][s] - big_m * model.y[i, j, s]\n            )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4004,
+ "output_tokens": 6659,
+ "thinking_tokens": 6120
+}

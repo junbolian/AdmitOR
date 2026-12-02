@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_104",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    populations = params[\"populations\"]\n    tower_costs = params[\"tower_costs\"]\n    budget = params[\"budget\"]\n    num_regions = params[\"num_regions\"]\n    num_towers = params[\"num_towers\"]\n\n    coverage = [\n        [0, 3, 5, 7],\n        [2, 6],\n        [1, 3, 5],\n        [0, 2, 5, 6, 7],\n        [4, 6],\n        [0, 1, 2, 5, 6],\n        [1, 3, 4, 6],\n        [0, 1, 6],\n        [4, 5, 6, 7],\n        [3, 4, 5, 6],\n    ]\n\n    model = pyo.ConcreteModel()\n    model.regions = pyo.RangeSet(0, num_regions - 1)\n    model.towers = pyo.RangeSet(0, num_towers - 1)\n    model.build = pyo.Var(model.towers, domain=pyo.Binary)\n    model.covered = pyo.Var(model.regions, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(populations[r] * mdl.covered[r] for r in mdl.regions)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def budget_rule(mdl):\n        return sum(tower_costs[t] * mdl.build[t] for t in mdl.towers) <= budget\n    model.budget_con = pyo.Constraint(rule=budget_rule)\n\n    def force_rule(mdl, r):\n        return mdl.covered[r] >= 1\n    model.force_cover = pyo.Constraint(model.regions, rule=force_rule)\n\n    def link_rule(mdl, r):\n        return mdl.covered[r] <= sum(mdl.build[t] for t in coverage[r])\n    model.link_con = pyo.Constraint(model.regions, rule=link_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4582,
+ "output_tokens": 8855,
+ "thinking_tokens": 8266
+}

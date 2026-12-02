@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_175940",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_cost = params[\"fixed_cost\"]\n    variable_cost = params[\"variable_cost\"]\n    min_production = params[\"min_production\"]\n    max_production = params[\"max_production\"]\n    demand = params[\"demand\"]\n\n    n_factories = len(fixed_cost)\n    n_months = len(demand)\n\n    model = pyo.ConcreteModel()\n    model.factories = pyo.RangeSet(0, n_factories - 1)\n    model.months = pyo.RangeSet(0, n_months - 1)\n\n    model.activate = pyo.Var(model.factories, model.months, domain=pyo.Binary)\n    model.produce = pyo.Var(model.factories, model.months, domain=pyo.NonNegativeReals)\n\n    def total_cost(mod):\n        return sum(\n            fixed_cost[f] * mod.activate[f, t] + variable_cost[f] * mod.produce[f, t]\n            for f in mod.factories\n            for t in mod.months\n        )\n    model.total_cost = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    def min_prod_rule(mod, f, t):\n        return mod.produce[f, t] >= min_production[f] * mod.activate[f, t]\n    model.min_prod_con = pyo.Constraint(model.factories, model.months, rule=min_prod_rule)\n\n    def max_prod_rule(mod, f, t):\n        return mod.produce[f, t] <= max_production[f] * mod.activate[f, t]\n    model.max_prod_con = pyo.Constraint(model.factories, model.months, rule=max_prod_rule)\n\n    def demand_rule(mod, t):\n        return sum(mod.produce[f, t] for f in mod.factories) >= demand[t]\n    model.demand_con = pyo.Constraint(model.months, rule=demand_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4344,
+ "output_tokens": 3256,
+ "thinking_tokens": 2692
+}

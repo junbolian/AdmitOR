@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_FSSP_66",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    processing_times = params[\"processing_times\"]\n    J = [0, 1, 2]\n    machines = [0, 1, 2]\n    bigM = sum(processing_times[j][mach] for j in J for mach in machines)\n    pairs = [(j, k) for j in J for k in J if j < k]\n\n    model = pyo.ConcreteModel()\n    model.start_time = pyo.Var(J, machines, domain=pyo.NonNegativeReals)\n    model.before = pyo.Var(pairs, machines, domain=pyo.Binary)\n    model.makespan = pyo.Var(domain=pyo.NonNegativeReals)\n\n    model.prec = pyo.ConstraintList()\n    for j in J:\n        for mach_idx in [1, 2]:\n            model.prec.add(\n                model.start_time[j, mach_idx]\n                >= model.start_time[j, mach_idx - 1] + processing_times[j][mach_idx - 1]\n            )\n\n    model.seq = pyo.ConstraintList()\n    for mach in machines:\n        for j, k in pairs:\n            model.seq.add(\n                model.start_time[k, mach]\n                >= model.start_time[j, mach] + processing_times[j][mach]\n                - bigM * (1 - model.before[j, k, mach])\n            )\n            model.seq.add(\n                model.start_time[j, mach]\n                >= model.start_time[k, mach] + processing_times[k][mach]\n                - bigM * model.before[j, k, mach]\n            )\n\n    model.mk_con = pyo.ConstraintList()\n    for j in J:\n        model.mk_con.add(\n            model.makespan >= model.start_time[j, 2] + processing_times[j][2]\n        )\n\n    model.objective = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"solve failed\"}\n```",
+ "input_tokens": 3985,
+ "output_tokens": 8268,
+ "thinking_tokens": 7715
+}

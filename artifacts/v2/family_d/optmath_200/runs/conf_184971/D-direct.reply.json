@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_184971",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    items = range(7)\n    containers = range(7)\n    weights = params[\"item_weights\"]\n    capacity = params[\"container_capacity\"]\n\n    model.x = pyo.Var(items, containers, domain=pyo.Binary)\n    model.y = pyo.Var(containers, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(model.y[j] for j in containers),\n        sense=pyo.minimize,\n    )\n\n    def assign_rule(mod, i):\n        return sum(mod.x[i, j] for j in containers) == 1\n\n    model.assign_con = pyo.Constraint(items, rule=assign_rule)\n\n    def cap_rule(mod, j):\n        return sum(weights[i] * mod.x[i, j] for i in items) <= capacity * mod.y[j]\n\n    model.cap_con = pyo.Constraint(containers, rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4033,
+ "output_tokens": 2549,
+ "thinking_tokens": 2216
+}

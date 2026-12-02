@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_85",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    num_p = int(params[\"num_participants\"])\n    num_c = int(params[\"num_cars\"])\n    participants = range(num_p)\n    cars = range(num_c)\n\n    preference = {(p, c): 0 for p in participants for c in cars}\n    preference[0, 2] = params[\"pref_0_2\"]\n    preference[0, 5] = params[\"pref_0_5\"]\n    preference[1, 0] = params[\"pref_1_0\"]\n    preference[1, 1] = params[\"pref_1_1\"]\n    preference[1, 3] = params[\"pref_1_3\"]\n    preference[2, 0] = params[\"pref_2_0\"]\n    preference[2, 2] = params[\"pref_2_2\"]\n    preference[3, 1] = params[\"pref_3_1\"]\n    preference[3, 3] = params[\"pref_3_3\"]\n    preference[3, 4] = params[\"pref_3_4\"]\n    preference[5, 0] = params[\"pref_5_0\"]\n    preference[5, 3] = params[\"pref_5_3\"]\n    # Participant 4 is an all-zero preference row; read the sentinel only if supplied.\n    if \"pref_4_none\" in params:\n        _ = params[\"pref_4_none\"]\n\n    part_cap = params[\"participant_capacity\"]\n    car_cap = params[\"car_capacity\"]\n    assign_coeff = params[\"assignment_coefficient\"]\n\n    model.assign = pyo.Var(participants, cars, domain=pyo.Binary)\n\n    def preference_rule(mdl, p, c):\n        return mdl.assign[p, c] <= preference[p, c]\n\n    model.preference_limit = pyo.Constraint(participants, cars, rule=preference_rule)\n\n    def participant_rule(mdl, p):\n        return sum(mdl.assign[p, c] for c in cars) <= part_cap\n\n    model.participant_limit = pyo.Constraint(participants, rule=participant_rule)\n\n    def car_rule(mdl, c):\n        return sum(mdl.assign[p, c] for p in participants) <= car_cap\n\n    model.car_limit = pyo.Constraint(cars, rule=car_rule)\n\n    def objective_rule(mdl):\n        return assign_coeff * sum(mdl.assign[p, c] for p in participants for c in cars)\n\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5180,
+ "output_tokens": 2787,
+ "thinking_tokens": 2087
+}

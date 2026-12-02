@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MMCF_easy_156",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacities = params[\"capacities\"]\n    unit_costs = params[\"unit_costs\"]\n    demands = params[\"demands\"]\n\n    arc_list = [\n        (0, 1), (1, 0), (0, 4), (4, 0), (1, 2), (2, 1), (1, 5), (5, 1),\n        (2, 3), (3, 2), (2, 6), (6, 2), (3, 4), (4, 3), (3, 9), (9, 3),\n        (4, 5), (5, 4), (4, 6), (6, 4), (5, 6), (6, 5), (5, 7), (7, 5),\n        (6, 7), (7, 6), (7, 8), (8, 7), (8, 9), (9, 8),\n    ]\n    arc_set = set(arc_list)\n    cap = {arc_list[i]: capacities[i] for i in range(len(arc_list))}\n    _costs = {arc_list[i]: unit_costs[i] for i in range(len(arc_list))}\n\n    nodes = list(range(10))\n    commodities = [0, 1]\n    origins = {0: 1, 1: 0}\n    dests = {0: 7, 1: 4}\n\n    model = pyo.ConcreteModel()\n    model.arcs = pyo.Set(initialize=arc_list, dimen=2)\n    model.K = pyo.Set(initialize=commodities)\n    model.N = pyo.Set(initialize=nodes)\n\n    model.f = pyo.Var(model.K, model.arcs, domain=pyo.NonNegativeReals)\n    model.z = pyo.Var(domain=pyo.NonNegativeReals)\n\n    def cong_rule(mdl, i, j):\n        return sum(mdl.f[k, i, j] for k in mdl.K) <= mdl.z * cap[(i, j)]\n\n    model.cong = pyo.Constraint(model.arcs, rule=cong_rule)\n\n    def balance_rule(mdl, k, n):\n        inflow = sum(mdl.f[k, i, n] for i in nodes if (i, n) in arc_set)\n        outflow = sum(mdl.f[k, n, j] for j in nodes if (n, j) in arc_set)\n        if n == origins[k]:\n            return outflow - inflow == demands[k]\n        if n == dests[k]:\n            return inflow - outflow == demands[k]\n        return inflow - outflow == 0\n\n    model.balance = pyo.Constraint(model.K, model.N, rule=balance_rule)\n    model.obj = pyo.Objective(expr=model.z, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4816,
+ "output_tokens": 4350,
+ "thinking_tokens": 3568
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_GAP_easy_71",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    tasks = range(7)\n    vms = [1, 2, 3]\n    usage = {\n        1: params[\"usage_VM1\"],\n        2: params[\"usage_VM2\"],\n        3: params[\"usage_VM3\"],\n    }\n    cost = {\n        1: params[\"cost_VM1\"],\n        2: params[\"cost_VM2\"],\n        3: params[\"cost_VM3\"],\n    }\n    capacity = {\n        1: params[\"capacity_VM1\"],\n        2: params[\"capacity_VM2\"],\n        3: params[\"capacity_VM3\"],\n    }\n    model.x = pyo.Var(tasks, vms, domain=pyo.Binary)\n\n    def assign_rule(m, t):\n        return sum(m.x[t, v] for v in vms) == 1\n    model.assign = pyo.Constraint(tasks, rule=assign_rule)\n\n    def cap_rule(m, v):\n        return sum(usage[v][t] * m.x[t, v] for t in tasks) <= capacity[v]\n    model.capacity_con = pyo.Constraint(vms, rule=cap_rule)\n\n    def obj_rule(m):\n        return sum(cost[v][t] * m.x[t, v] for t in tasks for v in vms)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4369,
+ "output_tokens": 2109,
+ "thinking_tokens": 1659
+}

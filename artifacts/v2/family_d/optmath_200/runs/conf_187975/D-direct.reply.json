@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_187975",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    facilities = range(7)\n    centers = range(6)\n    supply = [params[f\"supply_{i}\"] for i in facilities]\n    demand = [params[f\"demand_{j}\"] for j in centers]\n    cost = [params[f\"cost_{i}\"] for i in facilities]\n    cap = [params[f\"cap_{i}\"] for i in facilities]\n    model.x = pyo.Var(facilities, centers, domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(\n        expr=sum(cost[i][j] * model.x[i, j] for i in facilities for j in centers),\n        sense=pyo.minimize,\n    )\n    model.supply_con = pyo.Constraint(\n        facilities,\n        rule=lambda mdl, i: sum(mdl.x[i, j] for j in centers) <= supply[i],\n    )\n    model.demand_con = pyo.Constraint(\n        centers,\n        rule=lambda mdl, j: sum(mdl.x[i, j] for i in facilities) == demand[j],\n    )\n    model.cap_con = pyo.Constraint(\n        facilities,\n        centers,\n        rule=lambda mdl, i, j: mdl.x[i, j] <= cap[i][j],\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5353,
+ "output_tokens": 1885,
+ "thinking_tokens": 1479
+}

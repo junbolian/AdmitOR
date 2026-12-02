@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_JSSP_95",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    ptimes = params[\"processing_times\"]\n    n_jobs = 3\n    n_ops = 3\n    mach = [[2, 0, 1], [0, 2, 1], [0, 2, 1]]\n    model = pyo.ConcreteModel()\n    model.start = pyo.Var(range(n_jobs), range(n_ops), domain=pyo.NonNegativeReals)\n    model.makespan = pyo.Var(domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n\n    def precedence(mod, j, k):\n        return mod.start[j, k + 1] >= mod.start[j, k] + ptimes[j][k]\n\n    model.precedence = pyo.Constraint(range(n_jobs), range(n_ops - 1), rule=precedence)\n\n    def ms_constr(mod, j):\n        return mod.makespan >= mod.start[j, n_ops - 1] + ptimes[j][n_ops - 1]\n\n    model.ms_constr = pyo.Constraint(range(n_jobs), rule=ms_constr)\n\n    ops_per_machine = [[] for _ in range(3)]\n    for j in range(n_jobs):\n        for k in range(n_ops):\n            ops_per_machine[mach[j][k]].append((j, k))\n\n    pair_list = []\n    for machine_ops in ops_per_machine:\n        for a in range(len(machine_ops)):\n            for b in range(a + 1, len(machine_ops)):\n                pair_list.append((machine_ops[a], machine_ops[b]))\n\n    n_pairs = len(pair_list)\n    model.seq = pyo.Var(range(n_pairs), domain=pyo.Binary)\n    bigM = sum(ptimes[j][k] for j in range(n_jobs) for k in range(n_ops))\n\n    def order1(mod, idx):\n        (j1, k1), (j2, k2) = pair_list[idx]\n        return mod.start[j2, k2] >= mod.start[j1, k1] + ptimes[j1][k1] - bigM * (1 - mod.seq[idx])\n\n    def order2(mod, idx):\n        (j1, k1), (j2, k2) = pair_list[idx]\n        return mod.start[j1, k1] >= mod.start[j2, k2] + ptimes[j2][k2] - bigM * mod.seq[idx]\n\n    model.order1 = pyo.Constraint(range(n_pairs), rule=order1)\n    model.order2 = pyo.Constraint(range(n_pairs), rule=order2)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4004,
+ "output_tokens": 6542,
+ "thinking_tokens": 5771
+}

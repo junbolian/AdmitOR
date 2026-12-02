@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MMCF_easy_159",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    arc_capacity = list(params[\"arc_capacity\"])\n    arc_cost = list(params[\"arc_cost\"])\n    node_x = list(params[\"node_x\"])\n    node_y = list(params[\"node_y\"])\n    demand = list(params[\"demand\"])\n\n    arcs = [\n        (0, 1), (1, 0), (0, 4), (4, 0), (1, 2), (2, 1), (1, 3), (3, 1),\n        (1, 5), (5, 1), (1, 6), (6, 1), (2, 3), (3, 2), (3, 4), (4, 3),\n        (4, 5), (5, 4), (5, 6), (6, 5), (5, 9), (9, 5), (6, 7), (7, 6),\n        (7, 8), (8, 7), (7, 9), (9, 7), (8, 9), (9, 8)\n    ]\n    num_arcs = len(arcs)\n    origins = [1, 7]\n    destinations = [4, 9]\n\n    out_arcs = {n: [] for n in range(10)}\n    in_arcs = {n: [] for n in range(10)}\n    for a, (src, dst) in enumerate(arcs):\n        out_arcs[src].append(a)\n        in_arcs[dst].append(a)\n\n    model = pyo.ConcreteModel()\n    model.K = pyo.Set(initialize=[0, 1])\n    model.N = pyo.Set(initialize=range(10))\n    model.A = pyo.Set(initialize=range(num_arcs))\n\n    model.flow = pyo.Var(model.K, model.A, domain=pyo.NonNegativeReals)\n    model.max_util = pyo.Var(domain=pyo.NonNegativeReals)\n\n    model.obj = pyo.Objective(expr=model.max_util, sense=pyo.minimize)\n\n    def cap_rule(mod, a):\n        return sum(mod.flow[k, a] for k in mod.K) <= arc_capacity[a]\n    model.cap_con = pyo.Constraint(model.A, rule=cap_rule)\n\n    def util_rule(mod, a):\n        return sum(mod.flow[k, a] for k in mod.K) <= mod.max_util * arc_capacity[a]\n    model.util_con = pyo.Constraint(model.A, rule=util_rule)\n\n    def balance_rule(mod, k, n):\n        outflow = sum(mod.flow[k, a] for a in out_arcs[n])\n        inflow = sum(mod.flow[k, a] for a in in_arcs[n])\n        if n == origins[k]:\n            net = demand[k]\n        elif n == destinations[k]:\n            net = -demand[k]\n        else:\n            net = 0.0\n        return outflow - inflow == net\n    model.balance = pyo.Constraint(model.K, model.N, rule=balance_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4881,
+ "output_tokens": 8127,
+ "thinking_tokens": 7276
+}

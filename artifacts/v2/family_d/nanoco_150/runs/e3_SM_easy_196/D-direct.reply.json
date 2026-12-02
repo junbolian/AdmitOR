@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_SM_easy_196",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    arch_rankings = params[\"architect_rankings\"]\n    eng_rankings = params[\"engineer_rankings\"]\n    w_arch = params[\"friction_cost_architect_rank_weight\"]\n    w_eng = params[\"friction_cost_engineer_rank_weight\"]\n    n = len(arch_rankings)\n    architects = range(n)\n    engineers = range(n)\n    ra = [[0] * n for _ in architects]\n    for a in architects:\n        for pos, e in enumerate(arch_rankings[a]):\n            ra[a][e] = pos\n    re = [[0] * n for _ in engineers]\n    for e in engineers:\n        for pos, a in enumerate(eng_rankings[e]):\n            re[e][a] = pos\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(architects, engineers, domain=pyo.Binary)\n    def arch_match(mdl, a):\n        return sum(mdl.x[a, e] for e in engineers) == 1\n    model.arch_con = pyo.Constraint(architects, rule=arch_match)\n    def eng_match(mdl, e):\n        return sum(mdl.x[a, e] for a in architects) == 1\n    model.eng_con = pyo.Constraint(engineers, rule=eng_match)\n    def stability_rule(mdl, a, e):\n        better_a = sum(mdl.x[a, ep] for ep in engineers if ra[a][ep] < ra[a][e])\n        better_e = sum(mdl.x[ap, e] for ap in architects if re[e][ap] < re[e][a])\n        return better_a + better_e + mdl.x[a, e] >= 1\n    model.stab = pyo.Constraint(architects, engineers, rule=stability_rule)\n    model.obj = pyo.Objective(\n        expr=sum(\n            model.x[a, e] * (w_arch * ra[a][e] + w_eng * re[e][a])\n            for a in architects for e in engineers\n        ),\n        sense=pyo.minimize,\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4550,
+ "output_tokens": 5343,
+ "thinking_tokens": 4725
+}

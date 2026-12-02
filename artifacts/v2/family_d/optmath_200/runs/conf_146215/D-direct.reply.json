@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_146215",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    costs = params[\"activation_costs\"]\n    coverage = params[\"coverage_matrix\"]\n    n_teams = len(costs)\n    n_areas = len(coverage)\n    model = pyo.ConcreteModel()\n    model.teams = pyo.RangeSet(0, n_teams - 1)\n    model.areas = pyo.RangeSet(0, n_areas - 1)\n    model.x = pyo.Var(model.teams, domain=pyo.Binary)\n\n    def cover_rule(mdl, a):\n        return sum(coverage[a][t] * mdl.x[t] for t in mdl.teams) >= 1\n\n    model.cover = pyo.Constraint(model.areas, rule=cover_rule)\n\n    def obj_rule(mdl):\n        return sum(costs[t] * mdl.x[t] for t in mdl.teams)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except ValueError:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 5434,
+ "output_tokens": 3831,
+ "thinking_tokens": 3508
+}

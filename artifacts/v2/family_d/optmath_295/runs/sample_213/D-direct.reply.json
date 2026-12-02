@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_213",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n = params[\"num_locations\"]\n    k = params[\"num_facilities_to_select\"]\n    w_flat = params[\"dispersion_weights\"]\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n - 1)\n    model.x = pyo.Var(model.I, domain=pyo.Binary)\n\n    def pairs_init(m):\n        return [(i, j) for i in m.I for j in m.I if i != j]\n\n    model.P = pyo.Set(initialize=pairs_init, dimen=2)\n    model.y = pyo.Var(model.P, domain=pyo.Binary)\n\n    def obj_rule(m):\n        return sum(w_flat[i * n + j] * m.y[i, j] for (i, j) in m.P)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def select_rule(m):\n        return sum(m.x[i] for i in m.I) == k\n\n    model.select = pyo.Constraint(rule=select_rule)\n\n    def y_le_xi_rule(m, i, j):\n        return m.y[i, j] <= m.x[i]\n\n    model.y_le_xi = pyo.Constraint(model.P, rule=y_le_xi_rule)\n\n    def y_le_xj_rule(m, i, j):\n        return m.y[i, j] <= m.x[j]\n\n    model.y_le_xj = pyo.Constraint(model.P, rule=y_le_xj_rule)\n\n    def y_ge_rule(m, i, j):\n        return m.y[i, j] >= m.x[i] + m.x[j] - 1\n\n    model.y_ge = pyo.Constraint(model.P, rule=y_ge_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4437,
+ "output_tokens": 3018,
+ "thinking_tokens": 2459
+}

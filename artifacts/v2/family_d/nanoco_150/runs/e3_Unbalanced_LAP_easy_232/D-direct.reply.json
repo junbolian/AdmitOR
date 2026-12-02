@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_Unbalanced_LAP_easy_232",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost_matrix = params[\"cost_matrix\"]\n    n = 6\n    model = pyo.ConcreteModel()\n    model.T = pyo.RangeSet(0, n - 1)\n    model.J = pyo.RangeSet(0, n - 1)\n    model.x = pyo.Var(model.T, model.J, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(cost_matrix[i][j] * model.x[i, j] for i in model.T for j in model.J),\n        sense=pyo.minimize,\n    )\n    model.tech_con = pyo.Constraint(\n        model.T, rule=lambda mod, i: sum(mod.x[i, j] for j in mod.J) == 1\n    )\n    model.job_con = pyo.Constraint(\n        model.J, rule=lambda mod, j: sum(mod.x[i, j] for i in mod.T) == 1\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or solve failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4166,
+ "output_tokens": 1756,
+ "thinking_tokens": 1414
+}

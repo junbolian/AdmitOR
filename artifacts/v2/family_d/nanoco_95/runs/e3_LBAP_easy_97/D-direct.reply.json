@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_LBAP_easy_97",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost_matrix = params[\"cost_matrix\"]\n    n = len(cost_matrix)\n    m = len(cost_matrix[0]) if n > 0 else 0\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n - 1)\n    model.J = pyo.RangeSet(0, m - 1)\n    model.x = pyo.Var(model.I, model.J, domain=pyo.Binary)\n    model.z = pyo.Var(domain=pyo.NonNegativeReals)\n\n    model.obj = pyo.Objective(expr=model.z, sense=pyo.minimize)\n\n    def one_feed_per_server(mod, i):\n        return sum(mod.x[i, j] for j in mod.J) == 1\n    model.server_assign = pyo.Constraint(model.I, rule=one_feed_per_server)\n\n    def one_server_per_feed(mod, j):\n        return sum(mod.x[i, j] for i in mod.I) == 1\n    model.feed_assign = pyo.Constraint(model.J, rule=one_server_per_feed)\n\n    def max_latency(mod, i, j):\n        return mod.z >= cost_matrix[i][j] * mod.x[i, j]\n    model.bottleneck = pyo.Constraint(model.I, model.J, rule=max_latency)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"solve failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4105,
+ "output_tokens": 3093,
+ "thinking_tokens": 2649
+}

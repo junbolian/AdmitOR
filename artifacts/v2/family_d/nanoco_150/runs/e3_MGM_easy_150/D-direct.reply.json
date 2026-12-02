@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MGM_easy_150",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    edge_list = [\n        (0, 1), (0, 4), (0, 5), (0, 7),\n        (1, 6), (1, 10),\n        (2, 4), (2, 7), (2, 10),\n        (3, 6),\n        (4, 5), (4, 6), (4, 8),\n        (5, 7),\n        (6, 9),\n        (7, 8),\n    ]\n    model.edges = pyo.Set(initialize=edge_list, dimen=2)\n    model.select = pyo.Var(model.edges, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(model.select[e] for e in model.edges),\n        sense=pyo.maximize,\n    )\n\n    def at_most_one(m, node):\n        return sum(m.select[e] for e in m.edges if node in e) <= 1\n\n    model.at_most_one = pyo.Constraint(range(11), rule=at_most_one)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3962,
+ "output_tokens": 3812,
+ "thinking_tokens": 3442
+}

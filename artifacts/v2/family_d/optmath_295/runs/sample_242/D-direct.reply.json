@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_242",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    products = range(3)\n    weeks = range(8)\n    demand = params[\"demand\"]\n    prod_cost = params[\"prod_cost\"]\n    setup_cost = params[\"setup_cost\"]\n    hold_cost = params[\"hold_cost\"]\n    res_usage = params[\"res_usage\"]\n    res_capacity = params[\"res_capacity\"]\n    prod_max = params[\"prod_max\"]\n    initial_inventory = params[\"initial_inventory\"]\n    model.prod_qty = pyo.Var(products, weeks, domain=pyo.NonNegativeReals)\n    model.inventory = pyo.Var(products, weeks, domain=pyo.NonNegativeReals)\n    model.setup = pyo.Var(products, weeks, domain=pyo.Binary)\n\n    def objective_rule(mod):\n        return sum(\n            prod_cost[p][t] * mod.prod_qty[p, t]\n            + setup_cost[p][t] * mod.setup[p, t]\n            + hold_cost * mod.inventory[p, t]\n            for p in products\n            for t in weeks\n        )\n    model.cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def inventory_balance_rule(mod, p, t):\n        if t == 0:\n            prev_inv = initial_inventory[p]\n        else:\n            prev_inv = mod.inventory[p, t - 1]\n        return prev_inv + mod.prod_qty[p, t] - mod.inventory[p, t] == demand[p][t]\n    model.inventory_balance = pyo.Constraint(products, weeks, rule=inventory_balance_rule)\n\n    def resource_rule(mod, t):\n        return sum(res_usage[p] * mod.prod_qty[p, t] for p in products) <= res_capacity[t]\n    model.resource_limit = pyo.Constraint(weeks, rule=resource_rule)\n\n    def production_limit_rule(mod, p, t):\n        return mod.prod_qty[p, t] <= prod_max[p][t] * mod.setup[p, t]\n    model.production_limit = pyo.Constraint(products, weeks, rule=production_limit_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4239,
+ "output_tokens": 6617,
+ "thinking_tokens": 5988
+}

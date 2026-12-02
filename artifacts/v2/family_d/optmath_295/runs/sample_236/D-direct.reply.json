@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_236",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    bin_capacity = params[\"bin_capacity\"]\n    item_weights = params[\"item_weights\"]\n    n_items = len(item_weights)\n    n_bins = n_items\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_items - 1)\n    model.B = pyo.RangeSet(0, n_bins - 1)\n    model.x = pyo.Var(model.I, model.B, domain=pyo.Binary)\n    model.y = pyo.Var(model.B, domain=pyo.Binary)\n\n    def obj_rule(m):\n        return sum(m.y[b] for b in m.B)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def assign_rule(m, i):\n        return sum(m.x[i, b] for b in m.B) == 1\n    model.assign = pyo.Constraint(model.I, rule=assign_rule)\n\n    def cap_rule(m, b):\n        return sum(item_weights[i] * m.x[i, b] for i in m.I) <= bin_capacity * m.y[b]\n    model.cap = pyo.Constraint(model.B, rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4385,
+ "output_tokens": 2452,
+ "thinking_tokens": 2040
+}

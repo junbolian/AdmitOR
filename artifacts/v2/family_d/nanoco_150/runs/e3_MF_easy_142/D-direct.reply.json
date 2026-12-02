@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MF_easy_142",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cap = {\n        (0, 1): params[\"capacity_0_1\"],\n        (0, 6): params[\"capacity_0_6\"],\n        (0, 8): params[\"capacity_0_8\"],\n        (1, 2): params[\"capacity_1_2\"],\n        (2, 3): params[\"capacity_2_3\"],\n        (2, 7): params[\"capacity_2_7\"],\n        (3, 4): params[\"capacity_3_4\"],\n        (4, 5): params[\"capacity_4_5\"],\n        (4, 7): params[\"capacity_4_7\"],\n        (4, 8): params[\"capacity_4_8\"],\n        (5, 6): params[\"capacity_5_6\"],\n        (6, 7): params[\"capacity_6_7\"],\n        (6, 8): params[\"capacity_6_8\"],\n        (7, 8): params[\"capacity_7_8\"],\n        (8, 9): params[\"capacity_8_9\"],\n    }\n    _lat = {\n        (0, 1): params[\"latency_0_1\"],\n        (0, 6): params[\"latency_0_6\"],\n        (0, 8): params[\"latency_0_8\"],\n        (1, 2): params[\"latency_1_2\"],\n        (2, 3): params[\"latency_2_3\"],\n        (2, 7): params[\"latency_2_7\"],\n        (3, 4): params[\"latency_3_4\"],\n        (4, 5): params[\"latency_4_5\"],\n        (4, 7): params[\"latency_4_7\"],\n        (4, 8): params[\"latency_4_8\"],\n        (5, 6): params[\"latency_5_6\"],\n        (6, 7): params[\"latency_6_7\"],\n        (6, 8): params[\"latency_6_8\"],\n        (7, 8): params[\"latency_7_8\"],\n        (8, 9): params[\"latency_8_9\"],\n    }\n\n    model = pyo.ConcreteModel()\n    model.arcs = pyo.Set(initialize=list(cap.keys()), dimen=2)\n    model.flow = pyo.Var(model.arcs, domain=pyo.NonNegativeReals)\n\n    def cap_rule(mdl, i, j):\n        return mdl.flow[i, j] <= cap[i, j]\n    model.capacity_con = pyo.Constraint(model.arcs, rule=cap_rule)\n\n    intermediates = [1, 2, 3, 4, 5, 6, 7, 8]\n    def balance_rule(mdl, n):\n        inflow = sum(mdl.flow[i, j] for i, j in mdl.arcs if j == n)\n        outflow = sum(mdl.flow[i, j] for i, j in mdl.arcs if i == n)\n        return inflow == outflow\n    model.balance_con = pyo.Constraint(intermediates, rule=balance_rule)\n\n    def obj_rule(mdl):\n        return sum(mdl.flow[i, j] for i, j in mdl.arcs if i == 0)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 5015,
+ "output_tokens": 6407,
+ "thinking_tokens": 5532
+}

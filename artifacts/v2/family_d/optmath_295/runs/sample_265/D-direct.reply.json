@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_265",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    nodes = range(8)\n    arcs = [(i, j) for i in nodes for j in nodes if i != j]\n    cost = {(i, j): params[f\"arc_cost_{i}_{j}\"] for i, j in arcs}\n    balance_rhs = {k: 0 for k in nodes}\n    balance_rhs[0] = params[\"supply_node_0\"]\n    balance_rhs[7] = -params[\"demand_node_7\"]\n    model.x = pyo.Var(arcs, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(cost[i, j] * model.x[i, j] for i, j in arcs),\n        sense=pyo.minimize,\n    )\n\n    def balance_rule(m, k):\n        outflow = sum(m.x[k, j] for j in nodes if j != k)\n        inflow = sum(m.x[i, k] for i in nodes if i != k)\n        return outflow - inflow == balance_rhs[k]\n\n    model.balance = pyo.Constraint(nodes, rule=balance_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 5757,
+ "output_tokens": 2178,
+ "thinking_tokens": 1813
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_QAP_easy_184",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    flow = params[\"flow_matrix\"]\n    dist = params[\"distance_matrix\"]\n    coords = params[\"room_coordinates\"]\n    n_units = params[\"num_units\"]\n    n_rooms = params[\"num_rooms\"]\n\n    model = pyo.ConcreteModel()\n    model.U = pyo.RangeSet(0, n_units - 1)\n    model.R = pyo.RangeSet(0, n_rooms - 1)\n    model.UV = pyo.Set(initialize=[(u, v) for u in range(n_units) for v in range(n_units) if u != v])\n\n    model.x = pyo.Var(model.U, model.R, domain=pyo.Binary)\n    model.z = pyo.Var(model.UV, model.R, model.R, domain=pyo.NonNegativeReals, bounds=(0, 1))\n\n    def one_unit(m, u):\n        return sum(m.x[u, r] for r in m.R) == 1\n    model.assign_unit = pyo.Constraint(model.U, rule=one_unit)\n\n    def one_room(m, r):\n        return sum(m.x[u, r] for u in m.U) == 1\n    model.assign_room = pyo.Constraint(model.R, rule=one_room)\n\n    def z_le_x1(m, u, v, r, s):\n        return m.z[u, v, r, s] <= m.x[u, r]\n    model.z_le_xu = pyo.Constraint(model.UV, model.R, model.R, rule=z_le_x1)\n\n    def z_le_x2(m, u, v, r, s):\n        return m.z[u, v, r, s] <= m.x[v, s]\n    model.z_le_xv = pyo.Constraint(model.UV, model.R, model.R, rule=z_le_x2)\n\n    def z_ge(m, u, v, r, s):\n        return m.z[u, v, r, s] >= m.x[u, r] + m.x[v, s] - 1\n    model.z_ge_sum = pyo.Constraint(model.UV, model.R, model.R, rule=z_ge)\n\n    def total_cost(m):\n        return sum(flow[u][v] * dist[r][s] * m.z[u, v, r, s]\n                   for (u, v) in m.UV for r in m.R for s in m.R)\n    model.obj = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4454,
+ "output_tokens": 6586,
+ "thinking_tokens": 5839
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MCLP_130",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    service_range_km = params[\"service_range_km\"]\n    demands = params[\"demands\"]\n    distances = params[\"distances\"]\n\n    n_i = len(demands)\n    n_j = len(distances[0])\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_i - 1)\n    model.J = pyo.RangeSet(0, n_j - 1)\n\n    model.x = pyo.Var(model.I, domain=pyo.Binary)\n    model.y = pyo.Var(model.J, domain=pyo.Binary)\n\n    def cover_rule(mod, i):\n        return mod.x[i] <= sum(\n            mod.y[j] for j in mod.J if distances[i][j] <= service_range_km\n        )\n\n    model.cover = pyo.Constraint(model.I, rule=cover_rule)\n    model.choose = pyo.Constraint(expr=sum(model.y[j] for j in model.J) == 2)\n    model.obj = pyo.Objective(\n        expr=sum(demands[i] * model.x[i] for i in model.I),\n        sense=pyo.maximize,\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5710,
+ "output_tokens": 3553,
+ "thinking_tokens": 3160
+}

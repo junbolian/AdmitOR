@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_SCLP_193",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    opening_cost = params[\"opening_cost\"]\n    coverage_radius = params[\"coverage_radius\"]\n    distance_matrix = params[\"distance_matrix\"]\n\n    zones = range(21)\n    sites = range(15)\n\n    model = pyo.ConcreteModel()\n    model.y = pyo.Var(sites, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(opening_cost[j] * model.y[j] for j in sites),\n        sense=pyo.minimize,\n    )\n\n    model.cover = pyo.ConstraintList()\n    for i in zones:\n        covering = [j for j in sites if distance_matrix[i][j] <= coverage_radius]\n        model.cover.add(sum(model.y[j] for j in covering) >= 1)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5620,
+ "output_tokens": 3852,
+ "thinking_tokens": 3565
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_TSPPD_easy_217",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    distance_matrix = params[\"distance_matrix\"]\n    pickup_delivery_pairs = params[\"pickup_delivery_pairs\"]\n    num_nodes = params[\"num_nodes\"]\n    num_pairs = params[\"num_pairs\"]\n    model = pyo.ConcreteModel()\n    model.N = pyo.RangeSet(0, num_nodes - 1)\n    model.x = pyo.Var(model.N, model.N, within=pyo.Binary)\n    model.u = pyo.Var(model.N, within=pyo.Reals)\n    def obj_rule(mod):\n        return sum(distance_matrix[i][j] * mod.x[i, j] for i in mod.N for j in mod.N)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n    def out_degree_rule(mod, i):\n        return sum(mod.x[i, j] for j in mod.N if j != i) == 1\n    model.out_degree = pyo.Constraint(model.N, rule=out_degree_rule)\n    def in_degree_rule(mod, j):\n        return sum(mod.x[i, j] for i in mod.N if i != j) == 1\n    model.in_degree = pyo.Constraint(model.N, rule=in_degree_rule)\n    def no_loop_rule(mod, i):\n        return mod.x[i, i] == 0\n    model.no_loop = pyo.Constraint(model.N, rule=no_loop_rule)\n    model.u[0].fix(0)\n    for i in range(1, num_nodes):\n        model.u[i].setlb(1)\n        model.u[i].setub(num_nodes - 1)\n    def mtz_rule(mod, i, j):\n        if i == 0 or j == 0 or i == j:\n            return pyo.Constraint.Skip\n        return mod.u[i] - mod.u[j] + (num_nodes - 1) * mod.x[i, j] <= num_nodes - 2\n    model.mtz = pyo.Constraint(model.N, model.N, rule=mtz_rule)\n    model.precedence = pyo.ConstraintList()\n    for pair in pickup_delivery_pairs:\n        p, d = pair\n        model.precedence.add(model.u[p] + 1 <= model.u[d])\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4210,
+ "output_tokens": 10453,
+ "thinking_tokens": 9770
+}

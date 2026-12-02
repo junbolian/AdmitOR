@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_98168",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    Peaks = [0, 1, 2, 3]\n    AAs = [0, 1, 2, 3, 4]\n    cost = {(p, a): params[f\"cost_peak{p}_aa{a}\"] for p in Peaks for a in AAs}\n\n    model.x = pyo.Var(Peaks, AAs, domain=pyo.Binary)\n\n    def obj_rule(m):\n        return sum(cost[p, a] * m.x[p, a] for p in Peaks for a in AAs)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def peak_limit(m, p):\n        return sum(m.x[p, a] for a in AAs) <= 1\n    model.peak_limit = pyo.Constraint(Peaks, rule=peak_limit)\n\n    def aa_limit(m, a):\n        return sum(m.x[p, a] for p in Peaks) <= 1\n    model.aa_limit = pyo.Constraint(AAs, rule=aa_limit)\n\n    model.exact_count = pyo.Constraint(\n        expr=sum(model.x[p, a] for p in Peaks for a in AAs) == params[\"num_assignments_required\"]\n    )\n\n    # NOE pairwise exclusions stated in the problem\n    model.noe_p0a0_p1a2 = pyo.Constraint(expr=model.x[0, 0] + model.x[1, 2] <= 1)\n    model.noe_p0a0_p1a3 = pyo.Constraint(expr=model.x[0, 0] + model.x[1, 3] <= 1)\n    model.noe_p0a0_p1a4 = pyo.Constraint(expr=model.x[0, 0] + model.x[1, 4] <= 1)\n    model.noe_p0a1_p1a2 = pyo.Constraint(expr=model.x[0, 1] + model.x[1, 2] <= 1)\n    model.noe_p0a1_p1a3 = pyo.Constraint(expr=model.x[0, 1] + model.x[1, 3] <= 1)\n    model.noe_p0a1_p1a4 = pyo.Constraint(expr=model.x[0, 1] + model.x[1, 4] <= 1)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4647,
+ "output_tokens": 4553,
+ "thinking_tokens": 3856
+}

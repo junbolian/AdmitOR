@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_179733",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cargo_weights = params[\"cargo_weights\"]\n    vehicle_capacity = params[\"vehicle_capacity\"]\n    n = len(cargo_weights)\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n - 1)\n    model.V = pyo.RangeSet(0, n - 1)\n    model.x = pyo.Var(model.I, model.V, within=pyo.Binary)\n    model.y = pyo.Var(model.V, within=pyo.Binary)\n    model.obj = pyo.Objective(expr=sum(model.y[v] for v in model.V), sense=pyo.minimize)\n    def assign_rule(mod, i):\n        return sum(mod.x[i, v] for v in mod.V) == 1\n    model.assign_con = pyo.Constraint(model.I, rule=assign_rule)\n    def cap_rule(mod, v):\n        return sum(cargo_weights[i] * mod.x[i, v] for i in mod.I) <= vehicle_capacity * mod.y[v]\n    model.cap_con = pyo.Constraint(model.V, rule=cap_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 3823,
+ "output_tokens": 5139,
+ "thinking_tokens": 4757
+}

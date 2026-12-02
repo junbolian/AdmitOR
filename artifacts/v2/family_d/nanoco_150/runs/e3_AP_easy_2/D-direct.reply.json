@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_AP_easy_2",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost = params[\"cost_matrix\"]\n    model = pyo.ConcreteModel()\n    drivers = range(5)\n    rides = range(5)\n    model.x = pyo.Var(drivers, rides, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(cost[i][j] * mdl.x[i, j] for i in drivers for j in rides)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def driver_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in rides) == 1\n\n    model.driver_con = pyo.Constraint(drivers, rule=driver_rule)\n\n    def ride_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in drivers) == 1\n\n    model.ride_con = pyo.Constraint(rides, rule=ride_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 3987,
+ "output_tokens": 1978,
+ "thinking_tokens": 1659
+}

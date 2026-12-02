@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_TP_easy_209",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    coords = params[\"node_coordinates\"]\n    supplies = params[\"farm_supply\"]\n    demands = params[\"retail_demand\"]\n    capacities = params[\"arc_capacities\"]\n    costs = params[\"arc_unit_costs\"]\n\n    farms = [0, 1, 2]\n    retails = [3, 4, 5, 6]\n    arc_list = [(f, r) for f in farms for r in retails]\n\n    model = pyo.ConcreteModel()\n    model.ARCS = pyo.Set(initialize=arc_list, dimen=2)\n\n    cap_map = {arc_list[k]: capacities[k] for k in range(12)}\n    cost_map = {arc_list[k]: costs[k] for k in range(12)}\n\n    model.cap = pyo.Param(model.ARCS, initialize=cap_map)\n    model.unit_cost = pyo.Param(model.ARCS, initialize=cost_map)\n    model.flow = pyo.Var(model.ARCS, domain=pyo.NonNegativeReals)\n\n    def capacity_rule(m, i, j):\n        return m.flow[i, j] <= m.cap[i, j]\n    model.capacity_con = pyo.Constraint(model.ARCS, rule=capacity_rule)\n\n    def supply_rule(m, i):\n        return sum(m.flow[i, j] for j in retails) == supplies[i]\n    model.supply_con = pyo.Constraint(farms, rule=supply_rule)\n\n    def demand_rule(m, j):\n        return sum(m.flow[i, j] for i in farms) == demands[j - 3]\n    model.demand_con = pyo.Constraint(retails, rule=demand_rule)\n\n    def objective_rule(m):\n        return sum(m.unit_cost[i, j] * m.flow[i, j] for (i, j) in m.ARCS)\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4386,
+ "output_tokens": 4386,
+ "thinking_tokens": 3803
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_300",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    transport_cost = params[\"transport_cost\"]\n    shipping_capacity = params[\"shipping_capacity\"]\n\n    n_warehouses = len(supply)\n    n_stores = len(demand)\n    n_products = len(supply[0])\n\n    model = pyo.ConcreteModel()\n\n    model.I = pyo.RangeSet(0, n_warehouses - 1)\n    model.J = pyo.RangeSet(0, n_stores - 1)\n    model.P = pyo.RangeSet(0, n_products - 1)\n\n    model.x = pyo.Var(model.I, model.J, model.P, domain=pyo.NonNegativeReals)\n\n    def supply_rule(m, i, p):\n        return sum(m.x[i, j, p] for j in m.J) <= supply[i][p]\n\n    model.supply_con = pyo.Constraint(model.I, model.P, rule=supply_rule)\n\n    def demand_rule(m, j, p):\n        return sum(m.x[i, j, p] for i in m.I) >= demand[j][p]\n\n    model.demand_con = pyo.Constraint(model.J, model.P, rule=demand_rule)\n\n    def capacity_rule(m, i, j):\n        return sum(m.x[i, j, p] for p in m.P) <= shipping_capacity[i][j]\n\n    model.capacity_con = pyo.Constraint(model.I, model.J, rule=capacity_rule)\n\n    def obj_rule(m):\n        return sum(\n            transport_cost[i][j][p] * m.x[i, j, p]\n            for i in m.I\n            for j in m.J\n            for p in m.P\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5347,
+ "output_tokens": 2657,
+ "thinking_tokens": 2091
+}

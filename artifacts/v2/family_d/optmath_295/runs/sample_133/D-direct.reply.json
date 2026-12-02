@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_133",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    p = params[\"p\"]\n    n_nodes = params[\"n_nodes\"]\n    big_M = params[\"big_M\"]\n    dist = {\n        (0, 1): params[\"dist_0_1\"],\n        (0, 2): params[\"dist_0_2\"],\n        (0, 3): params[\"dist_0_3\"],\n        (0, 4): params[\"dist_0_4\"],\n        (1, 2): params[\"dist_1_2\"],\n        (1, 3): params[\"dist_1_3\"],\n        (1, 4): params[\"dist_1_4\"],\n        (2, 3): params[\"dist_2_3\"],\n        (2, 4): params[\"dist_2_4\"],\n        (3, 4): params[\"dist_3_4\"],\n    }\n    nodes = list(range(n_nodes))\n    pairs = list(dist.keys())\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(nodes, domain=pyo.Binary)\n    model.y = pyo.Var(pairs, domain=pyo.Binary)\n    model.z = pyo.Var(domain=pyo.NonNegativeReals)\n\n    model.obj = pyo.Objective(expr=model.z, sense=pyo.maximize)\n    model.cardinality = pyo.Constraint(expr=sum(model.x[i] for i in nodes) == p)\n\n    model.link_upper_i = pyo.ConstraintList()\n    model.link_upper_j = pyo.ConstraintList()\n    model.link_lower = pyo.ConstraintList()\n    model.min_dist_constr = pyo.ConstraintList()\n    for i, j in pairs:\n        model.link_upper_i.add(model.y[i, j] <= model.x[i])\n        model.link_upper_j.add(model.y[i, j] <= model.x[j])\n        model.link_lower.add(model.y[i, j] >= model.x[i] + model.x[j] - 1)\n        model.min_dist_constr.add(model.z + big_M * model.y[i, j] <= big_M + dist[i, j])\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4116,
+ "output_tokens": 10096,
+ "thinking_tokens": 9474
+}

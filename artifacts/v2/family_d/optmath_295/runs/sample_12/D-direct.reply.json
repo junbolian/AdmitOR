@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_12",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    employee_availability = params[\"employee_availability\"]\n    project_requirements = params[\"project_requirements\"]\n    assignment_cost = params[\"assignment_cost\"]\n    assignment_capacity = params[\"assignment_capacity\"]\n\n    n_emp = len(employee_availability)\n    n_proj = len(project_requirements)\n\n    model = pyo.ConcreteModel()\n    model.E = pyo.RangeSet(0, n_emp - 1)\n    model.P = pyo.RangeSet(0, n_proj - 1)\n\n    model.hours = pyo.Var(model.E, model.P, domain=pyo.NonNegativeReals)\n\n    def objective_rule(mdl):\n        return sum(\n            assignment_cost[i][j] * mdl.hours[i, j]\n            for i in mdl.E for j in mdl.P\n        )\n    model.total_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def availability_rule(mdl, i):\n        return sum(mdl.hours[i, j] for j in mdl.P) <= employee_availability[i]\n    model.employee_limit = pyo.Constraint(model.E, rule=availability_rule)\n\n    def requirement_rule(mdl, j):\n        return sum(mdl.hours[i, j] for i in mdl.E) == project_requirements[j]\n    model.project_need = pyo.Constraint(model.P, rule=requirement_rule)\n\n    def capacity_rule(mdl, i, j):\n        return mdl.hours[i, j] <= assignment_capacity[i][j]\n    model.pair_limit = pyo.Constraint(model.E, model.P, rule=capacity_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or solver failed\"}\n```",
+ "input_tokens": 5830,
+ "output_tokens": 2662,
+ "thinking_tokens": 2160
+}

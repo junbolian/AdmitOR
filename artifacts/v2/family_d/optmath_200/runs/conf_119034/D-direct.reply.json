@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_119034",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    availability = params[\"availability\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n    n_aircraft = len(availability)\n    n_routes = len(demand)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(range(n_aircraft), range(n_routes), domain=pyo.NonNegativeIntegers)\n    model.avail_limits = pyo.ConstraintList()\n    for a in range(n_aircraft):\n        model.avail_limits.add(sum(model.x[a, r] for r in range(n_routes)) <= availability[a])\n    model.route_demands = pyo.ConstraintList()\n    for r in range(n_routes):\n        model.route_demands.add(sum(capacity[a][r] * model.x[a, r] for a in range(n_aircraft)) >= demand[r])\n    model.obj = pyo.Objective(\n        expr=sum(cost[a][r] * model.x[a, r] for a in range(n_aircraft) for r in range(n_routes)),\n        sense=pyo.minimize,\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4905,
+ "output_tokens": 5369,
+ "thinking_tokens": 4991
+}

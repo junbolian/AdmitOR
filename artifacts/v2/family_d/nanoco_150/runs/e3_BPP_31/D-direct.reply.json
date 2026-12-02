@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_BPP_31",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    vm_demands = params[\"vm_demands\"]\n    server_capacity = params[\"server_capacity\"]\n    n = len(vm_demands)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(range(n), range(n), domain=pyo.Binary)\n    model.y = pyo.Var(range(n), domain=pyo.Binary)\n    model.assign_con = pyo.ConstraintList()\n    for i in range(n):\n        model.assign_con.add(sum(model.x[i, j] for j in range(n)) == 1)\n    model.cap_con = pyo.ConstraintList()\n    for j in range(n):\n        model.cap_con.add(\n            sum(vm_demands[i] * model.x[i, j] for i in range(n))\n            <= server_capacity * model.y[j]\n        )\n    model.obj = pyo.Objective(expr=sum(model.y[j] for j in range(n)), sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 3881,
+ "output_tokens": 2915,
+ "thinking_tokens": 2568
+}

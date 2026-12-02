@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MCMF_easy_131",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacities = params[\"capacities\"]\n    unit_costs = params[\"unit_costs\"]\n    node_coords_x = params[\"node_coords_x\"]\n    node_coords_y = params[\"node_coords_y\"]\n    arcs = [(0,1),(1,2),(1,7),(2,3),(2,6),(3,4),(3,8),(3,9),(4,5),(4,8),(5,6),(6,7),(7,8),(7,9),(8,9)]\n    A = range(15)\n    inter = range(1, 9)\n\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(A, domain=pyo.NonNegativeReals)\n\n    def cap_rule(m, a):\n        return m.flow[a] <= capacities[a]\n    model.capacity = pyo.Constraint(A, rule=cap_rule)\n\n    def bal_rule(m, n):\n        inflow = sum(m.flow[a] for a in A if arcs[a][1] == n)\n        outflow = sum(m.flow[a] for a in A if arcs[a][0] == n)\n        return inflow == outflow\n    model.conservation = pyo.Constraint(inter, rule=bal_rule)\n\n    def flow_rule(m):\n        return sum(m.flow[a] for a in A if arcs[a][0] == 0)\n    model.obj = pyo.Objective(rule=flow_rule, sense=pyo.maximize)\n\n    Highs().solve(model)\n    try:\n        max_flow = float(pyo.value(model.obj))\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(A, domain=pyo.NonNegativeReals)\n\n    def cap_rule2(m, a):\n        return m.flow[a] <= capacities[a]\n    model.capacity = pyo.Constraint(A, rule=cap_rule2)\n\n    def bal_rule2(m, n):\n        inflow = sum(m.flow[a] for a in A if arcs[a][1] == n)\n        outflow = sum(m.flow[a] for a in A if arcs[a][0] == n)\n        return inflow == outflow\n    model.conservation = pyo.Constraint(inter, rule=bal_rule2)\n\n    model.deliver = pyo.Constraint(expr=sum(model.flow[a] for a in A if arcs[a][0] == 0) == max_flow)\n\n    def cost_rule(m):\n        return sum(unit_costs[a] * m.flow[a] for a in A)\n    model.obj = pyo.Objective(rule=cost_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4491,
+ "output_tokens": 8022,
+ "thinking_tokens": 7265
+}

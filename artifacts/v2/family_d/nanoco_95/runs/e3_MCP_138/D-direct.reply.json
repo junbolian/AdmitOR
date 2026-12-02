@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MCP_138",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    durations = params[\"durations\"]\n    conflicts = params[\"conflicts\"]\n    n = len(durations)\n    bigM = sum(durations[i] for i in range(n))\n    model = pyo.ConcreteModel()\n    model.F = pyo.RangeSet(0, n - 1)\n    model.start = pyo.Var(model.F, domain=pyo.NonNegativeReals)\n    model.makespan = pyo.Var(domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n\n    def compl_rule(m, i):\n        return m.start[i] + durations[i] <= m.makespan\n    model.compl = pyo.Constraint(model.F, rule=compl_rule)\n\n    model.K = pyo.Set(initialize=range(len(conflicts)))\n    model.prec = pyo.Var(model.K, domain=pyo.Binary)\n\n    def disj1_rule(m, k):\n        i, j = conflicts[k]\n        return m.start[i] + durations[i] <= m.start[j] + bigM * (1 - m.prec[k])\n    model.disj1 = pyo.Constraint(model.K, rule=disj1_rule)\n\n    def disj2_rule(m, k):\n        i, j = conflicts[k]\n        return m.start[j] + durations[j] <= m.start[i] + bigM * m.prec[k]\n    model.disj2 = pyo.Constraint(model.K, rule=disj2_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except ValueError:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 3944,
+ "output_tokens": 6327,
+ "thinking_tokens": 5846
+}

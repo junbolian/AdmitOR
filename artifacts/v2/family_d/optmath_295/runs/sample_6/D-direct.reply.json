@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_6",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    warehouse_supply = params[\"warehouse_supply\"]\n    store_demand = params[\"store_demand\"]\n    transport_cost = params[\"transport_cost\"]\n    route_capacity = params[\"route_capacity\"]\n\n    warehouses = range(len(warehouse_supply))\n    stores = range(len(store_demand))\n\n    model = pyo.ConcreteModel()\n    model.ship = pyo.Var(warehouses, stores, domain=pyo.NonNegativeReals)\n\n    def supply_rule(mdl, i):\n        return sum(mdl.ship[i, j] for j in stores) <= warehouse_supply[i]\n    model.supply_limit = pyo.Constraint(warehouses, rule=supply_rule)\n\n    def demand_rule(mdl, j):\n        return sum(mdl.ship[i, j] for i in warehouses) == store_demand[j]\n    model.demand_meet = pyo.Constraint(stores, rule=demand_rule)\n\n    def cap_rule(mdl, i, j):\n        return mdl.ship[i, j] <= route_capacity[i][j]\n    model.route_limit = pyo.Constraint(warehouses, stores, rule=cap_rule)\n\n    def cost_rule(mdl):\n        return sum(transport_cost[i][j] * mdl.ship[i, j] for i in warehouses for j in stores)\n    model.total_cost = pyo.Objective(rule=cost_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n    except (ValueError, TypeError):\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4687,
+ "output_tokens": 2386,
+ "thinking_tokens": 1940
+}

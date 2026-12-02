@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_127",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_ordering_cost = params[\"fixed_ordering_cost\"]\n    variable_ordering_cost = params[\"variable_ordering_cost\"]\n    inventory_holding_cost = params[\"inventory_holding_cost\"]\n    demand = params[\"demand\"]\n    max_order_quantity = params[\"max_order_quantity\"]\n    initial_inventory = params[\"initial_inventory\"]\n    final_inventory = params[\"final_inventory\"]\n\n    n_periods = 14\n    T = range(n_periods)\n\n    model = pyo.ConcreteModel()\n    model.y = pyo.Var(T, domain=pyo.Binary)\n    model.x = pyo.Var(T, domain=pyo.NonNegativeReals)\n    model.I = pyo.Var(T, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mod):\n        return sum(\n            fixed_ordering_cost[t] * mod.y[t]\n            + variable_ordering_cost[t] * mod.x[t]\n            + inventory_holding_cost[t] * mod.I[t]\n            for t in T\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def balance_rule(mod, t):\n        prev_inv = initial_inventory if t == 0 else mod.I[t - 1]\n        return prev_inv + mod.x[t] == demand[t] + mod.I[t]\n\n    model.balance = pyo.Constraint(T, rule=balance_rule)\n\n    def final_rule(mod):\n        return mod.I[n_periods - 1] == final_inventory\n\n    model.final_inv_con = pyo.Constraint(rule=final_rule)\n\n    def limit_rule(mod, t):\n        return mod.x[t] <= max_order_quantity * mod.y[t]\n\n    model.order_limit = pyo.Constraint(T, rule=limit_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4488,
+ "output_tokens": 4605,
+ "thinking_tokens": 4050
+}

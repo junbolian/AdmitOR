@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_198417",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    cities = [0, 1, 2]\n    arcs = [(i, j) for i in cities for j in cities if i != j]\n    model.x = pyo.Var(arcs, domain=pyo.Binary)\n    model.u = pyo.Var([1, 2], bounds=(0, 2))\n\n    model.obj = pyo.Objective(\n        expr=(\n            params[\"cost_0_1\"] * model.x[0, 1]\n            + params[\"cost_0_2\"] * model.x[0, 2]\n            + params[\"cost_1_0\"] * model.x[1, 0]\n            + params[\"cost_1_2\"] * model.x[1, 2]\n            + params[\"cost_2_0\"] * model.x[2, 0]\n            + params[\"cost_2_1\"] * model.x[2, 1]\n        ),\n        sense=pyo.minimize,\n    )\n\n    def out_degree(mdl, i):\n        return sum(mdl.x[i, j] for j in cities if j != i) == 1\n\n    def in_degree(mdl, j):\n        return sum(mdl.x[i, j] for i in cities if i != j) == 1\n\n    model.out_con = pyo.Constraint(cities, rule=out_degree)\n    model.in_con = pyo.Constraint(cities, rule=in_degree)\n    model.sec_12 = pyo.Constraint(\n        expr=model.u[1] <= model.u[2] - 1 + 3 * (1 - model.x[1, 2])\n    )\n    model.sec_21 = pyo.Constraint(\n        expr=model.u[2] <= model.u[1] - 1 + 3 * (1 - model.x[2, 1])\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4029,
+ "output_tokens": 6892,
+ "thinking_tokens": 6351
+}

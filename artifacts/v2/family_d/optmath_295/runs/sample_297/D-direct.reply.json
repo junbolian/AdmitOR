@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_297",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n\n    n = int(params[\"num_nodes\"])\n    node_ids = list(range(n))\n    big_m = params[\"bigM\"]\n    k = params[\"num_selected\"]\n\n    dist = {\n        (i, j): params[f\"dist_{i}_{j}\"]\n        for i in node_ids\n        for j in node_ids\n        if i != j\n    }\n    pair_ids = list(dist.keys())\n\n    model.selected = pyo.Var(node_ids, domain=pyo.Binary)\n    model.pair = pyo.Var(pair_ids, domain=pyo.Binary)\n    model.min_dist = pyo.Var(domain=pyo.Reals)\n\n    model.obj = pyo.Objective(expr=model.min_dist, sense=pyo.maximize)\n\n    def select_exact(mdl):\n        return sum(mdl.selected[i] for i in node_ids) == k\n\n    model.select_exact = pyo.Constraint(rule=select_exact)\n\n    def pair_upper_i(mdl, i, j):\n        return mdl.pair[i, j] <= mdl.selected[i]\n\n    def pair_upper_j(mdl, i, j):\n        return mdl.pair[i, j] <= mdl.selected[j]\n\n    def pair_lower(mdl, i, j):\n        return mdl.pair[i, j] >= mdl.selected[i] + mdl.selected[j] - 1\n\n    model.pair_upper_i = pyo.Constraint(pair_ids, rule=pair_upper_i)\n    model.pair_upper_j = pyo.Constraint(pair_ids, rule=pair_upper_j)\n    model.pair_lower = pyo.Constraint(pair_ids, rule=pair_lower)\n\n    def dispersion(mdl, i, j):\n        return mdl.min_dist <= dist[i, j] + big_m * (1 - mdl.pair[i, j])\n\n    model.dispersion = pyo.Constraint(pair_ids, rule=dispersion)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4858,
+ "output_tokens": 4912,
+ "thinking_tokens": 4333
+}

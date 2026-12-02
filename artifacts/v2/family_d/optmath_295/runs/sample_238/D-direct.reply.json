@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_238",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost = params[\"cost\"]\n    nutrient_min = params[\"nutrient_min\"]\n    nutrient_max = params[\"nutrient_max\"]\n    nutrient_coeff = params[\"nutrient_coeff\"]\n\n    n_foods = 24\n    n_nutrients = 11\n\n    model = pyo.ConcreteModel()\n    model.foods = pyo.RangeSet(0, n_foods - 1)\n    model.nutrients = pyo.RangeSet(0, n_nutrients - 1)\n    model.qty = pyo.Var(model.foods, domain=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(cost[i] * m.qty[i] for i in m.foods)\n    model.total_cost = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def min_rule(m, j):\n        return sum(nutrient_coeff[j][i] * m.qty[i] for i in m.foods) >= nutrient_min[j]\n    model.min_intake = pyo.Constraint(model.nutrients, rule=min_rule)\n\n    def max_rule(m, j):\n        return sum(nutrient_coeff[j][i] * m.qty[i] for i in m.foods) <= nutrient_max[j]\n    model.max_intake = pyo.Constraint(model.nutrients, rule=max_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 6523,
+ "output_tokens": 2110,
+ "thinking_tokens": 1665
+}

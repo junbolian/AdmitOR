@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_GAP_easy_75",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    crew_capacities = params[\"crew_capacities\"]\n    fuel_costs = params[\"fuel_costs\"]\n    operating_costs = params[\"operating_costs\"]\n    num_crews = len(crew_capacities)\n    num_zones = len(fuel_costs[0])\n    model = pyo.ConcreteModel()\n    model.crews = pyo.RangeSet(0, num_crews - 1)\n    model.zones = pyo.RangeSet(0, num_zones - 1)\n    model.x = pyo.Var(model.crews, model.zones, domain=pyo.Binary)\n    def objective_rule(mod):\n        return sum(operating_costs[i][j] * mod.x[i, j] for i in mod.crews for j in mod.zones)\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n    def assignment_rule(mod, j):\n        return sum(mod.x[i, j] for i in mod.crews) == 1\n    model.assignment = pyo.Constraint(model.zones, rule=assignment_rule)\n    def capacity_rule(mod, i):\n        return sum(fuel_costs[i][j] * mod.x[i, j] for j in mod.zones) <= crew_capacities[i]\n    model.capacity = pyo.Constraint(model.crews, rule=capacity_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4322,
+ "output_tokens": 3996,
+ "thinking_tokens": 3561
+}

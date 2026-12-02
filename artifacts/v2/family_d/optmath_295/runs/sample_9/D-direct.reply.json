@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_9",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    supply0 = params[\"supply_node0\"]\n    supply1 = params[\"supply_node1\"]\n    demand5 = params[\"demand_node5\"]\n    demand6 = params[\"demand_node6\"]\n    fixed_costs = params[\"fixed_cost_matrix\"]\n    variable_costs = params[\"variable_cost_matrix\"]\n    capacities = params[\"capacity_matrix\"]\n    arcs = [\n        (0, 1), (1, 0), (0, 2), (2, 0), (0, 3), (3, 0), (0, 4), (4, 0),\n        (0, 5), (5, 0), (0, 6), (6, 0), (1, 2), (2, 1), (1, 3), (3, 1),\n        (1, 4), (4, 1), (1, 5), (5, 1), (1, 6), (6, 1), (2, 3), (3, 2),\n        (2, 4), (4, 2), (2, 5), (5, 2), (2, 6), (6, 2), (3, 4), (4, 3),\n        (3, 5), (5, 3), (3, 6), (6, 3), (4, 5), (5, 4), (4, 6), (6, 4),\n        (5, 6), (6, 5)\n    ]\n    arc_params = {}\n    for k, arc in enumerate(arcs):\n        arc_params[arc] = {\n            \"fixed\": fixed_costs[k],\n            \"variable\": variable_costs[k],\n            \"capacity\": capacities[k]\n        }\n    nodes = [0, 1, 2, 3, 4, 5, 6]\n    net_outflow = {\n        0: supply0,\n        1: supply1,\n        2: 0,\n        3: 0,\n        4: 0,\n        5: -demand5,\n        6: -demand6\n    }\n    model.ARCS = pyo.Set(initialize=arcs, dimen=2)\n    model.x = pyo.Var(model.ARCS, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(model.ARCS, domain=pyo.Binary)\n\n    def objective_rule(mdl):\n        return sum(\n            arc_params[(i, j)][\"fixed\"] * mdl.y[i, j]\n            + arc_params[(i, j)][\"variable\"] * mdl.x[i, j]\n            for (i, j) in arcs\n        )\n    model.total_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def capacity_rule(mdl, i, j):\n        return mdl.x[i, j] <= arc_params[(i, j)][\"capacity\"] * mdl.y[i, j]\n    model.capacity_limit = pyo.Constraint(model.ARCS, rule=capacity_rule)\n\n    def balance_rule(mdl, n):\n        out_flow = sum(mdl.x[i, j] for (i, j) in arcs if i == n)\n        in_flow = sum(mdl.x[i, j] for (i, j) in arcs if j == n)\n        return out_flow - in_flow == net_outflow[n]\n    model.flow_balance = pyo.Constraint(nodes, rule=balance_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 6017,
+ "output_tokens": 8726,
+ "thinking_tokens": 7786
+}

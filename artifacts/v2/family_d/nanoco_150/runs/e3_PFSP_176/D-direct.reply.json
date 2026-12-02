@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_PFSP_176",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\n\ndef solve(params):\n    processing_times = params[\"processing_times\"]\n    num_vehicles = params[\"num_vehicles\"]\n    num_workstations = params[\"num_workstations\"]\n\n    model = pyo.ConcreteModel()\n    model.V = pyo.RangeSet(0, num_vehicles - 1)\n    model.W = pyo.RangeSet(0, num_workstations - 1)\n    model.K = pyo.RangeSet(0, num_vehicles - 1)\n\n    model.x = pyo.Var(model.K, model.V, within=pyo.Binary)\n    model.C = pyo.Var(model.K, model.W, within=pyo.NonNegativeReals)\n\n    def one_vehicle_per_pos(mod, k):\n        return sum(mod.x[k, v] for v in mod.V) == 1\n    model.one_per_pos = pyo.Constraint(model.K, rule=one_vehicle_per_pos)\n\n    def one_pos_per_vehicle(mod, v):\n        return sum(mod.x[k, v] for k in mod.K) == 1\n    model.one_per_veh = pyo.Constraint(model.V, rule=one_pos_per_vehicle)\n\n    def job_seq_rule(mod, k, j):\n        pt = sum(processing_times[v][j] * mod.x[k, v] for v in mod.V)\n        if k == 0:\n            if j == 0:\n                return mod.C[k, j] >= pt\n            else:\n                return pyo.Constraint.Skip\n        else:\n            return mod.C[k, j] >= mod.C[k - 1, j] + pt\n    model.job_precedence = pyo.Constraint(model.K, model.W, rule=job_seq_rule)\n\n    def mach_seq_rule(mod, k, j):\n        if j == 0:\n            return pyo.Constraint.Skip\n        pt = sum(processing_times[v][j] * mod.x[k, v] for v in mod.V)\n        return mod.C[k, j] >= mod.C[k, j - 1] + pt\n    model.machine_precedence = pyo.Constraint(model.K, model.W, rule=mach_seq_rule)\n\n    model.makespan = pyo.Objective(\n        expr=model.C[num_vehicles - 1, num_workstations - 1], sense=pyo.minimize\n    )\n\n    from pyomo.contrib.appsi.solvers.highs import Highs\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.makespan))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4087,
+ "output_tokens": 7254,
+ "thinking_tokens": 6564
+}

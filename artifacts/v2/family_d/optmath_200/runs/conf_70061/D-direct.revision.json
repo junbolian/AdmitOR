@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_70061",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\n\ndef solve(params):\n    fixed_cost = params[\"fixed_cost_facility\"]\n    capacity = params[\"capacity_facility\"]\n    demand = params[\"demand_customer\"]\n    shipping = params[\"shipping_cost_per_unit\"]\n\n    facilities = range(6)\n    customers = range(11)\n\n    first = shipping[0]\n    nested = isinstance(first, (list, tuple, dict))\n\n    def ship_cost(i, j):\n        if nested:\n            row = shipping[i]\n            if isinstance(row, dict):\n                if j in row:\n                    return row[j]\n                return row[\"customer_%d\" % j]\n            return row[j]\n        return shipping[i * 11 + j]\n\n    model = pyo.ConcreteModel()\n\n    model.y = pyo.Var(facilities, domain=pyo.Binary)\n    model.x = pyo.Var(facilities, customers, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mod):\n        return (\n            sum(fixed_cost[i] * mod.y[i] for i in facilities)\n            + sum(ship_cost(i, j) * mod.x[i, j] for i in facilities for j in customers)\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def demand_rule(mod, j):\n        return sum(mod.x[i, j] for i in facilities) == demand[j]\n\n    model.demand_con = pyo.Constraint(customers, rule=demand_rule)\n\n    def capacity_rule(mod, i):\n        return sum(mod.x[i, j] for j in customers) <= capacity[i] * mod.y[i]\n\n    model.capacity_con = pyo.Constraint(facilities, rule=capacity_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5023,
+ "output_tokens": 20972,
+ "thinking_tokens": 20461
+}

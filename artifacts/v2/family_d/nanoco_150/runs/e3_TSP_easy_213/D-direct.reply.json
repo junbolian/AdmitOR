@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_TSP_easy_213",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    T = params[\"travel_time_matrix\"]\n    n = 8\n    nodes = list(range(n))\n    customers = list(range(1, n))\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var([(i, j) for i in nodes for j in nodes if i != j], domain=pyo.Binary)\n    model.u = pyo.Var(customers, bounds=(1, n - 1))\n\n    def obj_rule(mdl):\n        return sum(T[i][j] * mdl.x[i, j] for i in nodes for j in nodes if i != j)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def out_degree(mdl, i):\n        return sum(mdl.x[i, j] for j in nodes if j != i) == 1\n    model.out_con = pyo.Constraint(nodes, rule=out_degree)\n\n    def in_degree(mdl, j):\n        return sum(mdl.x[i, j] for i in nodes if i != j) == 1\n    model.in_con = pyo.Constraint(nodes, rule=in_degree)\n\n    def mtz_rule(mdl, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return mdl.u[i] - mdl.u[j] + (n - 1) * mdl.x[i, j] <= n - 2\n    model.mtz = pyo.Constraint(customers, customers, rule=mtz_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4248,
+ "output_tokens": 5600,
+ "thinking_tokens": 5131
+}

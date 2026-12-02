@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_195",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    model.w = pyo.Var([0, 1, 2, 3], bounds=(None, params[\"max_weight\"]))\n\n    var_expr = (\n        params[\"variance_0\"] * model.w[0] ** 2\n        + params[\"variance_1\"] * model.w[1] ** 2\n        + params[\"variance_2\"] * model.w[2] ** 2\n        + params[\"variance_3\"] * model.w[3] ** 2\n        + 2 * params[\"covariance_01\"] * model.w[0] * model.w[1]\n        + 2 * params[\"covariance_02\"] * model.w[0] * model.w[2]\n        + 2 * params[\"covariance_03\"] * model.w[0] * model.w[3]\n        + 2 * params[\"covariance_12\"] * model.w[1] * model.w[2]\n        + 2 * params[\"covariance_13\"] * model.w[1] * model.w[3]\n        + 2 * params[\"covariance_23\"] * model.w[2] * model.w[3]\n    )\n    model.portfolio_variance = pyo.Objective(expr=var_expr, sense=pyo.minimize)\n\n    model.sum_alloc = pyo.Constraint(\n        expr=model.w[0] + model.w[1] + model.w[2] + model.w[3] == params[\"sum_weights\"]\n    )\n    model.min_ret = pyo.Constraint(\n        expr=(\n            params[\"expected_return_0\"] * model.w[0]\n            + params[\"expected_return_1\"] * model.w[1]\n            + params[\"expected_return_2\"] * model.w[2]\n            + params[\"expected_return_3\"] * model.w[3]\n        )\n        >= params[\"min_return\"]\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.portfolio_variance))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4239,
+ "output_tokens": 7025,
+ "thinking_tokens": 6479
+}

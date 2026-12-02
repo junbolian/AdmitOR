@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_123",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    populations = params[\"populations\"]\n    tower_costs = params[\"tower_costs\"]\n    budget = params[\"budget\"]\n\n    model = pyo.ConcreteModel()\n    model.R = pyo.RangeSet(0, 9)\n    model.T = pyo.RangeSet(0, 6)\n\n    model.build = pyo.Var(model.T, domain=pyo.Binary)\n    model.covered = pyo.Var(model.R, domain=pyo.Binary)\n\n    coverage = {\n        0: [0, 3, 5, 6],\n        1: [2, 3, 4, 6],\n        2: [0, 1, 4, 5, 6],\n        3: [0, 3, 4],\n        4: [0, 3, 4],\n        5: [1, 2, 3],\n        6: [1, 2, 3, 4],\n        7: [1, 2, 3, 4, 5, 6],\n        8: [0, 1, 2, 4, 5],\n        9: [1, 4, 6],\n    }\n\n    model.obj = pyo.Objective(\n        expr=sum(populations[r] * model.covered[r] for r in model.R),\n        sense=pyo.maximize,\n    )\n\n    model.budget_con = pyo.Constraint(\n        expr=sum(tower_costs[t] * model.build[t] for t in model.T) <= budget\n    )\n\n    def cover_rule(mdl, r):\n        return mdl.covered[r] <= sum(mdl.build[t] for t in coverage[r])\n\n    model.cover_con = pyo.Constraint(model.R, rule=cover_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4049,
+ "output_tokens": 4005,
+ "thinking_tokens": 3478
+}

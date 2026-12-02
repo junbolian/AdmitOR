@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_125",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit_margin = params[\"profit_margin\"]\n    time_per_unit = params[\"time_per_unit\"]\n    capacity_hours = params[\"capacity_hours\"]\n    min_production = params[\"min_production\"]\n    max_production = params[\"max_production\"]\n\n    model = pyo.ConcreteModel()\n    model.products = pyo.RangeSet(0, 11)\n\n    model.qty = pyo.Var(model.products, domain=pyo.NonNegativeReals)\n\n    for i in model.products:\n        model.qty[i].setlb(min_production[i])\n        model.qty[i].setub(max_production[i])\n\n    def profit_rule(mdl):\n        return sum(profit_margin[i] * mdl.qty[i] for i in mdl.products)\n\n    model.total_profit = pyo.Objective(rule=profit_rule, sense=pyo.maximize)\n\n    def capacity_rule(mdl):\n        return sum(time_per_unit[i] * mdl.qty[i] for i in mdl.products) <= capacity_hours\n\n    model.capacity_limit = pyo.Constraint(rule=capacity_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_profit))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4585,
+ "output_tokens": 1743,
+ "thinking_tokens": 1370
+}

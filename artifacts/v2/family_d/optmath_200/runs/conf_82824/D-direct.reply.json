@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_82824",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    suppliers = [0, 1, 2]\n    products = [0, 1, 2]\n    markets = [0, 1]\n    demand = {\n        0: params[\"demand_market0\"],\n        1: params[\"demand_market1\"],\n    }\n    profit = {\n        (0, 0): params[\"profit_supplier0_market0\"],\n        (0, 1): params[\"profit_supplier0_market1\"],\n        (1, 0): params[\"profit_supplier1_market0\"],\n        (1, 1): params[\"profit_supplier1_market1\"],\n        (2, 0): params[\"profit_supplier2_market0\"],\n        (2, 1): params[\"profit_supplier2_market1\"],\n    }\n    model.qty = pyo.Var(suppliers, products, markets, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mdl):\n        return sum(\n            profit[(s, mkt)][p] * mdl.qty[s, p, mkt]\n            for s in suppliers\n            for p in products\n            for mkt in markets\n        )\n\n    model.total_profit = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def demand_rule(mdl, mkt, p):\n        return sum(mdl.qty[s, p, mkt] for s in suppliers) == demand[mkt][p]\n\n    model.meet_demand = pyo.Constraint(markets, products, rule=demand_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_profit))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4226,
+ "output_tokens": 2996,
+ "thinking_tokens": 2535
+}

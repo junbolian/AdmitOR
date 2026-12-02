@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_LCP_103",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    exams = list(range(8))\n    allowable = [params[f\"allowable_slots_exam{e}\"] for e in exams]\n    assign_pairs = [(e, s) for e in exams for s in allowable[e]]\n    model.ES = pyo.Set(initialize=assign_pairs, dimen=2)\n    model.x = pyo.Var(model.ES, domain=pyo.Binary)\n    model.T = pyo.Var(domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(expr=model.T, sense=pyo.minimize)\n\n    def one_slot_rule(m, e):\n        return sum(m.x[e, s] for s in allowable[e]) == 1\n    model.one_slot = pyo.Constraint(exams, rule=one_slot_rule)\n\n    model.conflict_cons = pyo.ConstraintList()\n    for pair in params[\"conflict_pairs\"]:\n        e1, e2 = pair\n        for s in set(allowable[e1]) & set(allowable[e2]):\n            model.conflict_cons.add(model.x[e1, s] + model.x[e2, s] <= 1)\n\n    model.time_cons = pyo.ConstraintList()\n    for e, s in assign_pairs:\n        model.time_cons.add(model.T >= s * model.x[e, s])\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4196,
+ "output_tokens": 3533,
+ "thinking_tokens": 3092
+}

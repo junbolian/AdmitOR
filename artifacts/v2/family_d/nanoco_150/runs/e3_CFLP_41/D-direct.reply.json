@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_CFLP_41",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    station_x = params[\"station_x\"]\n    station_y = params[\"station_y\"]\n    vehicle_x = params[\"vehicle_x\"]\n    vehicle_y = params[\"vehicle_y\"]\n    installation_cost = params[\"installation_cost\"]\n    station_capacity = params[\"station_capacity\"]\n    vehicle_demand = params[\"vehicle_demand\"]\n    access_cost = params[\"access_cost\"]\n    num_stations = params[\"num_stations\"]\n    num_vehicles = params[\"num_vehicles\"]\n\n    model = pyo.ConcreteModel()\n    model.S = pyo.RangeSet(0, num_stations - 1)\n    model.V = pyo.RangeSet(0, num_vehicles - 1)\n\n    model.y = pyo.Var(model.S, domain=pyo.Binary)\n    model.x = pyo.Var(model.V, model.S, domain=pyo.Binary)\n\n    def obj_rule(m):\n        return (\n            sum(installation_cost[s] * m.y[s] for s in m.S)\n            + sum(access_cost[v][s] * m.x[v, s] for v in m.V for s in m.S)\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def assign_rule(m, v):\n        return sum(m.x[v, s] for s in m.S) == 1\n\n    model.assign = pyo.Constraint(model.V, rule=assign_rule)\n\n    def cap_rule(m, s):\n        return (\n            sum(vehicle_demand[v] * m.x[v, s] for v in m.V)\n            <= station_capacity[s] * m.y[s]\n        )\n\n    model.cap = pyo.Constraint(model.S, rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5097,
+ "output_tokens": 3440,
+ "thinking_tokens": 2901
+}

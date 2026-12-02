@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_HCLP_87",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    construction_costs = params[\"construction_costs\"]\n    node_demands = params[\"node_demands\"]\n    bonus_values = params[\"bonus_values\"]\n    R1 = params[\"R1_safe_range\"]\n    R2 = params[\"R2_ultra_range\"]\n    distance_matrix = params[\"distance_matrix\"]\n\n    n_nodes = len(node_demands)\n    n_sites = len(construction_costs)\n\n    model = pyo.ConcreteModel()\n    model.nodes = pyo.RangeSet(0, n_nodes - 1)\n    model.sites = pyo.RangeSet(0, n_sites - 1)\n\n    model.y = pyo.Var(model.sites, domain=pyo.Binary)\n    model.z = pyo.Var(model.nodes, domain=pyo.Binary)\n\n    def obj_rule(mod):\n        investment = sum(construction_costs[j] * mod.y[j] for j in mod.sites)\n        credits = sum(bonus_values[i] * mod.z[i] for i in mod.nodes)\n        return investment - credits\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cover_rule(mod, i):\n        return sum(mod.y[j] for j in mod.sites if distance_matrix[i][j] <= R1) >= 1\n\n    model.cover = pyo.Constraint(model.nodes, rule=cover_rule)\n\n    def ultra_rule(mod, i):\n        return mod.z[i] <= sum(mod.y[j] for j in mod.sites if distance_matrix[i][j] <= R2)\n\n    model.ultra = pyo.Constraint(model.nodes, rule=ultra_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5700,
+ "output_tokens": 6075,
+ "thinking_tokens": 5562
+}

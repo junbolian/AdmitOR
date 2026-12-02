@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_Balanced_LAP_easy_18",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost_matrix = params[\"cost_matrix\"]\n    n = len(cost_matrix)\n    model = pyo.ConcreteModel()\n    model.staff = pyo.RangeSet(0, n - 1)\n    model.registers = pyo.RangeSet(0, n - 1)\n    model.assign = pyo.Var(model.staff, model.registers, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(\n            cost_matrix[i][j] * mdl.assign[i, j]\n            for i in mdl.staff\n            for j in mdl.registers\n        )\n\n    model.total_cost = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def one_register_per_staff(mdl, i):\n        return sum(mdl.assign[i, j] for j in mdl.registers) == 1\n\n    model.staff_assign = pyo.Constraint(model.staff, rule=one_register_per_staff)\n\n    def one_staff_per_register(mdl, j):\n        return sum(mdl.assign[i, j] for i in mdl.staff) == 1\n\n    model.register_assign = pyo.Constraint(model.registers, rule=one_staff_per_register)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4143,
+ "output_tokens": 1866,
+ "thinking_tokens": 1473
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MCC_easy_117",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    coordinates = params[\"coordinates\"]\n    arc_min_flow = params[\"arc_min_flow\"]\n    arc_max_flow = params[\"arc_max_flow\"]\n    arc_unit_cost = params[\"arc_unit_cost\"]\n    num_nodes = params[\"num_nodes\"]\n    num_arcs = params[\"num_arcs\"]\n\n    arc_list = [\n        (0, 1), (0, 2), (0, 3), (0, 5),\n        (1, 0), (1, 2),\n        (2, 0), (2, 1), (2, 3), (2, 4),\n        (3, 2), (3, 4), (3, 5),\n        (4, 0), (4, 3), (4, 5),\n        (5, 0), (5, 4),\n    ]\n\n    model = pyo.ConcreteModel()\n    model.arc_idx = pyo.RangeSet(0, num_arcs - 1)\n    model.node_idx = pyo.RangeSet(0, num_nodes - 1)\n\n    def flow_bounds(mod, a):\n        return (arc_min_flow[a], arc_max_flow[a])\n\n    model.flow = pyo.Var(model.arc_idx, domain=pyo.NonNegativeIntegers, bounds=flow_bounds)\n\n    def total_energy(mod):\n        return sum(arc_unit_cost[a] * mod.flow[a] for a in mod.arc_idx)\n\n    model.total_energy = pyo.Objective(rule=total_energy, sense=pyo.minimize)\n\n    def balance(mod, n):\n        inflow = sum(mod.flow[a] for a in mod.arc_idx if arc_list[a][1] == n)\n        outflow = sum(mod.flow[a] for a in mod.arc_idx if arc_list[a][0] == n)\n        return inflow == outflow\n\n    model.balance = pyo.Constraint(model.node_idx, rule=balance)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_energy))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4513,
+ "output_tokens": 4220,
+ "thinking_tokens": 3634
+}

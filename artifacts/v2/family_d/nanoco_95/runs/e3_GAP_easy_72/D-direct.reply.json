@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_GAP_easy_72",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacity = [\n        params[\"capacity_DC1\"],\n        params[\"capacity_DC2\"],\n        params[\"capacity_DC3\"],\n    ]\n    space = [\n        params[\"space_DC1\"],\n        params[\"space_DC2\"],\n        params[\"space_DC3\"],\n    ]\n    cost = [\n        params[\"cost_DC1\"],\n        params[\"cost_DC2\"],\n        params[\"cost_DC3\"],\n    ]\n    n_orders = 7\n    n_dcs = 3\n    model = pyo.ConcreteModel()\n    model.orders = pyo.RangeSet(0, n_orders - 1)\n    model.dcs = pyo.RangeSet(0, n_dcs - 1)\n    model.x = pyo.Var(model.orders, model.dcs, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(cost[j][i] * mdl.x[i, j] for i in mdl.orders for j in mdl.dcs)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def assign_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in mdl.dcs) == 1\n\n    model.assign = pyo.Constraint(model.orders, rule=assign_rule)\n\n    def cap_rule(mdl, j):\n        return sum(space[j][i] * mdl.x[i, j] for i in mdl.orders) <= capacity[j]\n\n    model.cap = pyo.Constraint(model.dcs, rule=cap_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4488,
+ "output_tokens": 2672,
+ "thinking_tokens": 2195
+}

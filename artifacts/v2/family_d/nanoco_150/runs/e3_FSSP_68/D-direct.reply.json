@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_FSSP_68",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    lots = [0, 1, 2]\n    stations = [0, 1, 2]\n    p = {(i, j): params[f\"p_{i}_{j}\"] for i in lots for j in stations}\n    M = sum(p.values()) + 1\n    model.S = pyo.Var(lots, stations, domain=pyo.NonNegativeReals)\n    model.C = pyo.Var(lots, stations, domain=pyo.NonNegativeReals)\n    model.makespan = pyo.Var(domain=pyo.NonNegativeReals)\n    pairs = [(0, 1), (0, 2), (1, 2)]\n    model.y = pyo.Var(pairs, stations, domain=pyo.Binary)\n\n    def completion_rule(m, i, j):\n        return m.C[i, j] == m.S[i, j] + p[i, j]\n    model.completion = pyo.Constraint(lots, stations, rule=completion_rule)\n\n    model.lot_prec = pyo.ConstraintList()\n    for i in lots:\n        for j in range(2):\n            model.lot_prec.add(model.C[i, j] <= model.S[i, j + 1])\n\n    model.disjunctive = pyo.ConstraintList()\n    for (i, k) in pairs:\n        for j in stations:\n            model.disjunctive.add(model.C[i, j] <= model.S[k, j] + M * (1 - model.y[i, k, j]))\n            model.disjunctive.add(model.C[k, j] <= model.S[i, j] + M * model.y[i, k, j])\n\n    model.ms_def = pyo.ConstraintList()\n    for i in lots:\n        model.ms_def.add(model.makespan >= model.C[i, 2])\n\n    model.obj = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible or failed'}\n```",
+ "input_tokens": 4146,
+ "output_tokens": 4165,
+ "thinking_tokens": 3587
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_OSSP_171",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    J = [0, 1, 2]\n    M = [0, 1, 2]\n    p = {\n        (0, 0): params[\"processing_time_J0_M0\"],\n        (0, 1): params[\"processing_time_J0_M1\"],\n        (0, 2): params[\"processing_time_J0_M2\"],\n        (1, 0): params[\"processing_time_J1_M0\"],\n        (1, 1): params[\"processing_time_J1_M1\"],\n        (1, 2): params[\"processing_time_J1_M2\"],\n        (2, 0): params[\"processing_time_J2_M0\"],\n        (2, 1): params[\"processing_time_J2_M1\"],\n        (2, 2): params[\"processing_time_J2_M2\"],\n    }\n    BigM = sum(p.values())\n    job_pairs = [(j, k) for j in J for k in J if j < k]\n    mach_pairs = [(m, n) for m in M for n in M if m < n]\n    model.start = pyo.Var(J, M, domain=pyo.NonNegativeReals)\n    model.Cmax = pyo.Var(domain=pyo.NonNegativeReals)\n    model.prec_m = pyo.Var(job_pairs, M, domain=pyo.Binary)\n    model.prec_j = pyo.Var(J, mach_pairs, domain=pyo.Binary)\n\n    def cmax_rule(model, j, m):\n        return model.Cmax >= model.start[j, m] + p[j, m]\n    model.cmax_con = pyo.Constraint(J, M, rule=cmax_rule)\n\n    def mach_prec1(model, jk, m):\n        j, k = jk\n        return model.start[j, m] + p[j, m] <= model.start[k, m] + BigM * (1 - model.prec_m[jk, m])\n    model.mach_con1 = pyo.Constraint(job_pairs, M, rule=mach_prec1)\n\n    def mach_prec2(model, jk, m):\n        j, k = jk\n        return model.start[k, m] + p[k, m] <= model.start[j, m] + BigM * model.prec_m[jk, m]\n    model.mach_con2 = pyo.Constraint(job_pairs, M, rule=mach_prec2)\n\n    def job_prec1(model, j, mn):\n        m, n = mn\n        return model.start[j, m] + p[j, m] <= model.start[j, n] + BigM * (1 - model.prec_j[j, mn])\n    model.job_con1 = pyo.Constraint(J, mach_pairs, rule=job_prec1)\n\n    def job_prec2(model, j, mn):\n        m, n = mn\n        return model.start[j, n] + p[j, n] <= model.start[j, m] + BigM * model.prec_j[j, mn]\n    model.job_con2 = pyo.Constraint(J, mach_pairs, rule=job_prec2)\n\n    model.obj = pyo.Objective(expr=model.Cmax, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'solve failed'}\n```",
+ "input_tokens": 4233,
+ "output_tokens": 5994,
+ "thinking_tokens": 5096
+}

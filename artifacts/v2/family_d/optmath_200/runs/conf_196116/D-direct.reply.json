@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_196116",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    employee_availability = params[\"employee_availability\"]\n    project_requirements = params[\"project_requirements\"]\n    assignment_cost = params[\"assignment_cost\"]\n    assignment_limit = params[\"assignment_limit\"]\n\n    n_emp = len(employee_availability)\n    n_proj = len(project_requirements)\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_emp - 1)\n    model.J = pyo.RangeSet(0, n_proj - 1)\n\n    model.x = pyo.Var(model.I, model.J, domain=pyo.NonNegativeReals)\n\n    def limit_rule(m, i, j):\n        return m.x[i, j] <= assignment_limit[i][j]\n    model.limit_con = pyo.Constraint(model.I, model.J, rule=limit_rule)\n\n    def emp_rule(m, i):\n        return sum(m.x[i, j] for j in m.J) == employee_availability[i]\n    model.emp_con = pyo.Constraint(model.I, rule=emp_rule)\n\n    def proj_rule(m, j):\n        return sum(m.x[i, j] for i in m.I) == project_requirements[j]\n    model.proj_con = pyo.Constraint(model.J, rule=proj_rule)\n\n    def obj_rule(m):\n        return sum(assignment_cost[i][j] * m.x[i, j] for i in m.I for j in m.J)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5089,
+ "output_tokens": 3187,
+ "thinking_tokens": 2696
+}

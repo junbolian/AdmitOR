@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_JSSP_94",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n\n    jobs = [0, 1, 2]\n    steps = [0, 1, 2]\n\n    p = {\n        (0, 0): params[\"cycle_time_J0_M1\"],\n        (0, 1): params[\"cycle_time_J0_M0\"],\n        (0, 2): params[\"cycle_time_J0_M2\"],\n        (1, 0): params[\"cycle_time_J1_M1\"],\n        (1, 1): params[\"cycle_time_J1_M2\"],\n        (1, 2): params[\"cycle_time_J1_M0\"],\n        (2, 0): params[\"cycle_time_J2_M1\"],\n        (2, 1): params[\"cycle_time_J2_M0\"],\n        (2, 2): params[\"cycle_time_J2_M2\"],\n    }\n\n    bigM = sum(p.values())\n\n    model.S = pyo.Var(jobs, steps, domain=pyo.NonNegativeReals)\n    model.makespan = pyo.Var(domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n\n    model.prec = pyo.Constraint(\n        jobs, [0, 1],\n        rule=lambda m, j, k: m.S[j, k + 1] >= m.S[j, k] + p[j, k]\n    )\n\n    model.ms_con = pyo.Constraint(\n        jobs,\n        rule=lambda m, j: m.makespan >= m.S[j, 2] + p[j, 2]\n    )\n\n    ops_by_machine = {\n        0: [(0, 1), (1, 2), (2, 1)],\n        1: [(0, 0), (1, 0), (2, 0)],\n        2: [(0, 2), (1, 1), (2, 2)],\n    }\n\n    pairs = []\n    for ops in ops_by_machine.values():\n        for i in range(len(ops)):\n            for j in range(i + 1, len(ops)):\n                pairs.append((ops[i], ops[j]))\n\n    model.y = pyo.Var(range(len(pairs)), domain=pyo.Binary)\n    model.disj = pyo.ConstraintList()\n    for idx, (op1, op2) in enumerate(pairs):\n        j1, k1 = op1\n        j2, k2 = op2\n        model.disj.add(\n            model.S[j2, k2] >= model.S[j1, k1] + p[j1, k1] - bigM * (1 - model.y[idx])\n        )\n        model.disj.add(\n            model.S[j1, k1] >= model.S[j2, k2] + p[j2, k2] - bigM * model.y[idx]\n        )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 4357,
+ "output_tokens": 3716,
+ "thinking_tokens": 2897
+}

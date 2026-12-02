@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_120463",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    num_f = int(params[\"num_facilities\"])\n    num_d = int(params[\"num_dcs\"])\n    model.facilities = pyo.RangeSet(0, num_f - 1)\n    model.dcs = pyo.RangeSet(0, num_d - 1)\n\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n\n    model.flow = pyo.Var(model.facilities, model.dcs, domain=pyo.NonNegativeReals)\n\n    def supply_rule(mod, i):\n        return sum(mod.flow[i, j] for j in mod.dcs) == supply[i]\n    model.supply_con = pyo.Constraint(model.facilities, rule=supply_rule)\n\n    def demand_rule(mod, j):\n        return sum(mod.flow[i, j] for i in mod.facilities) == demand[j]\n    model.demand_con = pyo.Constraint(model.dcs, rule=demand_rule)\n\n    def capacity_rule(mod, i, j):\n        key = f\"cap_{i}_{j}\"\n        if key in params:\n            return mod.flow[i, j] <= params[key]\n        return pyo.Constraint.Skip\n    model.capacity_con = pyo.Constraint(model.facilities, model.dcs, rule=capacity_rule)\n\n    def total_cost_rule(mod):\n        expr = 0\n        for i in mod.facilities:\n            for j in mod.dcs:\n                key = f\"cost_{i}_{j}\"\n                if key in params:\n                    expr += params[key] * mod.flow[i, j]\n        return expr\n    model.total_cost = pyo.Objective(rule=total_cost_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5298,
+ "output_tokens": 4356,
+ "thinking_tokens": 3826
+}

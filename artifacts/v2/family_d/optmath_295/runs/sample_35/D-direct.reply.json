@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_35",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit_per_unit\"]\n    consumption = params[\"resource_consumption_per_unit\"]\n    capacity = params[\"resource_capacity\"]\n    upper = params[\"production_upper_limits\"]\n    n = len(profit)\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n - 1)\n    model.x = pyo.Var(model.I, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mdl):\n        return sum(profit[i] * mdl.x[i] for i in mdl.I)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def resource_rule(mdl):\n        return sum(consumption[i] * mdl.x[i] for i in mdl.I) <= capacity\n    model.resource_con = pyo.Constraint(rule=resource_rule)\n\n    def upper_rule(mdl, i):\n        return mdl.x[i] <= upper[i]\n    model.upper_con = pyo.Constraint(model.I, rule=upper_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4408,
+ "output_tokens": 3376,
+ "thinking_tokens": 3019
+}

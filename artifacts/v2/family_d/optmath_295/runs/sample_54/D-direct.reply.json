@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_54",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    n_fac = len(supply)\n    n_cen = len(demand)\n    model = pyo.ConcreteModel()\n    model.facilities = pyo.RangeSet(0, n_fac - 1)\n    model.centers = pyo.RangeSet(0, n_cen - 1)\n    model.ship = pyo.Var(model.facilities, model.centers, domain=pyo.NonNegativeReals)\n    model.supply_con = pyo.ConstraintList()\n    for i in range(n_fac):\n        model.supply_con.add(sum(model.ship[i, j] for j in range(n_cen)) == supply[i])\n    model.demand_con = pyo.ConstraintList()\n    for j in range(n_cen):\n        model.demand_con.add(sum(model.ship[i, j] for i in range(n_fac)) == demand[j])\n    model.obj = pyo.Objective(\n        expr=sum(cost[i][j] * model.ship[i, j] for i in range(n_fac) for j in range(n_cen)),\n        sense=pyo.minimize,\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4809,
+ "output_tokens": 2591,
+ "thinking_tokens": 2194
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_RPP_easy_190",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\nfrom itertools import combinations\n\ndef solve(params):\n    dist_flat = params[\"distance_matrix\"]\n    cx = params[\"coordinates_x\"]\n    cy = params[\"coordinates_y\"]\n    rer = params[\"required_edge_ratio\"]\n    n = 8\n    dist = [[0.0] * n for _ in range(n)]\n    idx = 0\n    for i in range(n):\n        for j in range(n):\n            if i != j:\n                dist[i][j] = dist_flat[idx]\n                idx += 1\n    required = [(0, 2), (0, 3), (0, 5), (0, 7), (2, 6), (4, 5), (5, 7)]\n    edges = [(i, j) for i in range(n) for j in range(i + 1, n)]\n    mand = {0, 2, 3, 4, 5, 6, 7}\n    other = [1, 2, 3, 4, 5, 6, 7]\n    separating_sets = []\n    for r in range(len(other) + 1):\n        for subset in combinations(other, r):\n            S = set(subset)\n            S.add(0)\n            if not mand.issubset(S):\n                separating_sets.append(S)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(edges, domain=pyo.NonNegativeIntegers)\n    model.z = pyo.Var(edges, domain=pyo.Binary)\n    model.y = pyo.Var(range(n), domain=pyo.NonNegativeIntegers)\n    model.obj = pyo.Objective(\n        expr=sum(dist[i][j] * model.x[i, j] for i, j in edges),\n        sense=pyo.minimize,\n    )\n    model.req = pyo.ConstraintList()\n    for e in required:\n        model.req.add(model.x[e] >= 1)\n    M = 10\n    model.link_upper = pyo.ConstraintList()\n    model.link_lower = pyo.ConstraintList()\n    for i, j in edges:\n        model.link_upper.add(model.x[i, j] <= M * model.z[i, j])\n        model.link_lower.add(model.z[i, j] <= model.x[i, j])\n    def degree_rule(m, k):\n        return (\n            sum(m.x[i, j] for i, j in edges if i == k or j == k) == 2 * m.y[k]\n        )\n    model.degree_con = pyo.Constraint(range(n), rule=degree_rule)\n    model.cuts = pyo.ConstraintList()\n    for S in separating_sets:\n        model.cuts.add(\n            sum(model.z[i, j] for i, j in edges if (i in S) != (j in S)) >= 1\n        )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4482,
+ "output_tokens": 14326,
+ "thinking_tokens": 13533
+}

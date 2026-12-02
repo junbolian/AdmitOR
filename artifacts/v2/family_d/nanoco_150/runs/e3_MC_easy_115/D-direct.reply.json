@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MC_easy_115",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacity = params[\"capacity\"]\n    cost = params[\"cost\"]\n    edge_list = [(0, 1), (0, 2), (0, 6), (0, 8), (1, 2), (1, 5), (2, 3), (2, 6), (3, 4), (4, 5), (5, 6), (6, 7), (6, 8), (7, 8)]\n    cap = {edge_list[i]: capacity[i] for i in range(len(edge_list))}\n    model = pyo.ConcreteModel()\n    model.EDGES = pyo.Set(initialize=edge_list, dimen=2)\n    model.flow = pyo.Var(model.EDGES, domain=pyo.NonNegativeReals)\n\n    def cap_rule(m, i, j):\n        return m.flow[i, j] <= cap[i, j]\n\n    model.capacity_con = pyo.Constraint(model.EDGES, rule=cap_rule)\n    intermediates = [1, 2, 3, 4, 5, 6, 7]\n\n    def balance_rule(m, n):\n        inflow = sum(m.flow[i, j] for (i, j) in edge_list if j == n)\n        outflow = sum(m.flow[i, j] for (i, j) in edge_list if i == n)\n        return inflow == outflow\n\n    model.balance = pyo.Constraint(intermediates, rule=balance_rule)\n\n    def total_flow(m):\n        return sum(m.flow[i, j] for (i, j) in edge_list if i == 0)\n\n    model.objective = pyo.Objective(rule=total_flow, sense=pyo.maximize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4525,
+ "output_tokens": 9300,
+ "thinking_tokens": 8784
+}

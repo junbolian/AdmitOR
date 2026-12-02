@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_QAP_easy_182",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    flow_in = params[\"flow_matrix\"]\n    dist_in = params[\"distance_matrix\"]\n    n_f = params[\"num_facilities\"]\n    n_l = params[\"num_locations\"]\n\n    def to_matrix(data, n):\n        if isinstance(data[0], (list, tuple)):\n            return data\n        return [[data[i * n + j] for j in range(n)] for i in range(n)]\n\n    flow = to_matrix(flow_in, n_f)\n    dist = to_matrix(dist_in, n_l)\n\n    model = pyo.ConcreteModel()\n    model.facilities = pyo.RangeSet(0, n_f - 1)\n    model.locations = pyo.RangeSet(0, n_l - 1)\n    model.x = pyo.Var(model.facilities, model.locations, domain=pyo.Binary)\n\n    def one_fac_rule(m, i):\n        return sum(m.x[i, k] for k in m.locations) == 1\n    model.one_facility = pyo.Constraint(model.facilities, rule=one_fac_rule)\n\n    def one_loc_rule(m, k):\n        return sum(m.x[i, k] for i in m.facilities) == 1\n    model.one_location = pyo.Constraint(model.locations, rule=one_loc_rule)\n\n    model.z = pyo.Var(\n        model.facilities, model.facilities, model.locations, model.locations,\n        domain=pyo.NonNegativeReals,\n    )\n\n    def lin_rule(m, i, j, p, q):\n        if i < j:\n            return m.z[i, j, p, q] >= m.x[i, p] + m.x[j, q] - 1\n        return pyo.Constraint.Skip\n    model.linearize = pyo.Constraint(\n        model.facilities, model.facilities, model.locations, model.locations, rule=lin_rule\n    )\n\n    def objective_rule(m):\n        return sum(\n            flow[i][j] * dist[p][q] * m.z[i, j, p, q]\n            for i in m.facilities\n            for j in m.facilities\n            if i < j\n            for p in m.locations\n            for q in m.locations\n        )\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4443,
+ "output_tokens": 10691,
+ "thinking_tokens": 10005
+}

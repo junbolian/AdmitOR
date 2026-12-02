@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_TP_easy_207",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    caps = [params[\"capacity_0\"], params[\"capacity_1\"], params[\"capacity_2\"]]\n    costs = [params[\"cost_0\"], params[\"cost_1\"], params[\"cost_2\"]]\n\n    model = pyo.ConcreteModel()\n    model.H = pyo.Set(initialize=[0, 1, 2])\n    model.A = pyo.Set(initialize=[0, 1, 2, 3])\n    model.x = pyo.Var(model.H, model.A, domain=pyo.NonNegativeReals)\n\n    def cap_rule(m, h, a):\n        return m.x[h, a] <= caps[h][a]\n    model.cap_con = pyo.Constraint(model.H, model.A, rule=cap_rule)\n\n    def supply_rule(m, h):\n        return sum(m.x[h, a] for a in m.A) == supply[h]\n    model.supply_con = pyo.Constraint(model.H, rule=supply_rule)\n\n    def demand_rule(m, a):\n        return sum(m.x[h, a] for h in m.H) == demand[a]\n    model.demand_con = pyo.Constraint(model.A, rule=demand_rule)\n\n    def obj_rule(m):\n        return sum(costs[h][a] * m.x[h, a] for h in m.H for a in m.A)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4568,
+ "output_tokens": 2243,
+ "thinking_tokens": 1763
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_DCMST_64",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\nfrom itertools import combinations\n\ndef solve(params):\n    n = int(params[\"num_branches\"])\n    max_deg = params[\"max_degree\"]\n    nodes = list(range(1, n + 1))\n    edges = [(i, j) for i in nodes for j in nodes if i < j]\n\n    def cost_key(i, j):\n        if j < 10:\n            return f\"cost_{i}{j}\"\n        return f\"cost_{i}_{j}\"\n\n    costs = {(i, j): params[cost_key(i, j)] for i, j in edges}\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(edges, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(costs[e] * model.x[e] for e in edges),\n        sense=pyo.minimize,\n    )\n\n    model.edge_count = pyo.Constraint(\n        expr=sum(model.x[e] for e in edges) == n - 1\n    )\n\n    def degree_rule(m, k):\n        return sum(m.x[i, j] for i, j in edges if i == k or j == k) <= max_deg\n\n    model.degree = pyo.Constraint(nodes, rule=degree_rule)\n\n    model.subtour = pyo.ConstraintList()\n    for r in range(2, n):\n        for S in combinations(nodes, r):\n            Sset = set(S)\n            expr = sum(model.x[i, j] for i, j in edges if i in Sset and j in Sset)\n            model.subtour.add(expr <= r - 1)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5642,
+ "output_tokens": 6478,
+ "thinking_tokens": 5993
+}

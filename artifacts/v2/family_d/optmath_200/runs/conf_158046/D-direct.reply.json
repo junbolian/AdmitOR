@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_158046",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit\"]\n    resource_coeff = params[\"resource_coeff\"]\n    resource_total = params[\"resource_total\"]\n    capacity = params[\"capacity\"]\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, 22)\n\n    def bounds_rule(mdl, i):\n        return (0, capacity[i])\n    model.x = pyo.Var(model.I, domain=pyo.NonNegativeReals, bounds=bounds_rule)\n\n    def res_rule(mdl):\n        return sum(resource_coeff[i] * mdl.x[i] for i in mdl.I) <= resource_total\n    model.resource_limit = pyo.Constraint(rule=res_rule)\n\n    def obj_rule(mdl):\n        return sum(profit[i] * mdl.x[i] for i in mdl.I)\n    model.profit_obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.profit_obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4736,
+ "output_tokens": 1960,
+ "thinking_tokens": 1631
+}

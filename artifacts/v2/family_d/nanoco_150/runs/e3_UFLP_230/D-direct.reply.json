@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_UFLP_230",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    installation_costs = params[\"installation_costs\"]\n    walking_distances = params[\"walking_distances\"]\n    num_stops = params[\"num_stops\"]\n    num_sites = params[\"num_sites\"]\n\n    model = pyo.ConcreteModel()\n    model.stops = pyo.RangeSet(0, num_stops - 1)\n    model.sites = pyo.RangeSet(0, num_sites - 1)\n\n    model.open = pyo.Var(model.sites, domain=pyo.Binary)\n    model.assign = pyo.Var(model.stops, model.sites, domain=pyo.Binary)\n\n    def total_cost(m):\n        fixed = sum(installation_costs[j] * m.open[j] for j in m.sites)\n        travel = sum(walking_distances[i][j] * m.assign[i, j] for i in m.stops for j in m.sites)\n        return fixed + travel\n    model.objective = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    def one_site(m, i):\n        return sum(m.assign[i, j] for j in m.sites) == 1\n    model.cover = pyo.Constraint(model.stops, rule=one_site)\n\n    def only_open(m, i, j):\n        return m.assign[i, j] <= m.open[j]\n    model.link = pyo.Constraint(model.stops, model.sites, rule=only_open)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'solve failed'}\n```",
+ "input_tokens": 4776,
+ "output_tokens": 2561,
+ "thinking_tokens": 2120
+}

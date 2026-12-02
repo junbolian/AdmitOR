@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_73048",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    net_supply = params[\"net_supply\"]\n    transport_cost = params[\"transport_cost\"]\n    node_capacity = params[\"node_capacity\"]\n    link_capacity = params[\"link_capacity\"]\n\n    N = 7\n    cities = range(N)\n    arcs = [(i, j) for i in cities for j in cities if i != j]\n    arc_idx = {arc: k for k, arc in enumerate(arcs)}\n\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(arcs, domain=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(transport_cost[arc_idx[i, j]] * m.flow[i, j] for (i, j) in arcs)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def balance_rule(m, i):\n        outflow = sum(m.flow[i, j] for j in cities if j != i)\n        inflow = sum(m.flow[j, i] for j in cities if j != i)\n        return outflow - inflow == net_supply[i]\n\n    model.balance = pyo.Constraint(cities, rule=balance_rule)\n\n    def node_cap_rule(m, i):\n        inflow = sum(m.flow[j, i] for j in cities if j != i)\n        return inflow <= node_capacity[i]\n\n    model.node_cap = pyo.Constraint(cities, rule=node_cap_rule)\n\n    def link_cap_rule(m, i, j):\n        return m.flow[i, j] <= link_capacity[arc_idx[i, j]]\n\n    model.link_cap = pyo.Constraint(arcs, rule=link_cap_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5559,
+ "output_tokens": 3946,
+ "thinking_tokens": 3438
+}

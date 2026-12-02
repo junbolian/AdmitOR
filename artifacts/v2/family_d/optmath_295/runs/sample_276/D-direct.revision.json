@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_276",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport math\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n_aircraft = 7\n    n_routes = 6\n    model = pyo.ConcreteModel()\n\n    ub = [[0 for _ in range(n_routes)] for _ in range(n_aircraft)]\n    for a in range(n_aircraft):\n        for r in range(n_routes):\n            contrib = params[\"capacity_contribution\"][a][r]\n            if contrib > 0:\n                ub[a][r] = math.ceil(params[\"capacity_demand\"][r] / contrib)\n            else:\n                ub[a][r] = 0\n\n    model.x = pyo.Var(range(n_aircraft), range(n_routes), domain=pyo.NonNegativeIntegers)\n    model.is_assigned = pyo.Var(range(n_aircraft), range(n_routes), domain=pyo.Binary)\n\n    for a in range(n_aircraft):\n        for r in range(n_routes):\n            model.x[a, r].setub(ub[a][r])\n\n    def obj_rule(mod):\n        return sum(\n            params[\"assignment_cost\"][a][r] * mod.x[a, r]\n            for a in range(n_aircraft)\n            for r in range(n_routes)\n        )\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cap_rule(mod, r):\n        return (\n            sum(params[\"capacity_contribution\"][a][r] * mod.x[a, r] for a in range(n_aircraft))\n            >= params[\"capacity_demand\"][r]\n        )\n    model.cap_con = pyo.Constraint(range(n_routes), rule=cap_rule)\n\n    def link_rule(mod, a, r):\n        return mod.x[a, r] <= ub[a][r] * mod.is_assigned[a, r]\n    model.link_con = pyo.Constraint(range(n_aircraft), range(n_routes), rule=link_rule)\n\n    def avail_rule(mod, a):\n        return sum(mod.is_assigned[a, r] for r in range(n_routes)) <= params[\"aircraft_availability\"][a]\n    model.avail_con = pyo.Constraint(range(n_aircraft), rule=avail_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible_or_unbounded\"}\n```",
+ "input_tokens": 4535,
+ "output_tokens": 53295,
+ "thinking_tokens": 52649
+}

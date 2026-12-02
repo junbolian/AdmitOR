@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_SP_easy_205",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    arc_costs = params[\"arc_costs\"]\n    arc_capacities = params[\"arc_capacities\"]\n    source_supply = params[\"source_supply\"]\n    sink_supply = params[\"sink_supply\"]\n    intermediate_node_supply = params[\"intermediate_node_supply\"]\n\n    arcs = [(0, 1), (0, 2), (0, 6), (0, 8), (1, 2), (1, 5), (2, 3), (2, 6),\n            (3, 4), (3, 7), (4, 5), (5, 6), (5, 7), (6, 7), (6, 8), (7, 8)]\n    n_arcs = len(arcs)\n    nodes = range(9)\n\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(range(n_arcs), domain=pyo.NonNegativeReals)\n\n    def cap_rule(m, i):\n        return m.flow[i] <= arc_capacities[i]\n    model.capacity = pyo.Constraint(range(n_arcs), rule=cap_rule)\n\n    def obj_rule(m):\n        return sum(arc_costs[i] * m.flow[i] for i in range(n_arcs))\n    model.min_cost = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def balance_rule(m, n):\n        outflow = sum(m.flow[i] for i in range(n_arcs) if arcs[i][0] == n)\n        inflow = sum(m.flow[i] for i in range(n_arcs) if arcs[i][1] == n)\n        if n == 0:\n            supply = source_supply\n        elif n == 8:\n            supply = sink_supply\n        else:\n            supply = intermediate_node_supply\n        return outflow - inflow == supply\n    model.balance = pyo.Constraint(nodes, rule=balance_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.min_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4771,
+ "output_tokens": 5429,
+ "thinking_tokens": 4861
+}

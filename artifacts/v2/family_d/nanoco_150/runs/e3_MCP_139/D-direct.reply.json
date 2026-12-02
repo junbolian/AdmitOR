@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MCP_139",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    bandwidth = params[\"bandwidth\"]\n    towers = range(8)\n    edges = [(0, 1), (2, 4), (2, 7), (3, 7), (1, 4), (2, 3), (0, 5), (2, 5), (3, 5)]\n    bigM = sum(bandwidth[i] for i in towers)\n\n    model = pyo.ConcreteModel()\n    model.s = pyo.Var(towers, domain=pyo.NonNegativeReals)\n    model.M = pyo.Var(domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(edges, domain=pyo.Binary)\n\n    model.disj = pyo.ConstraintList()\n    for i, j in edges:\n        model.disj.add(model.s[i] + bandwidth[i] <= model.s[j] + bigM * (1 - model.y[i, j]))\n        model.disj.add(model.s[j] + bandwidth[j] <= model.s[i] + bigM * model.y[i, j])\n\n    model.span = pyo.ConstraintList()\n    for i in towers:\n        model.span.add(model.s[i] + bandwidth[i] <= model.M)\n\n    model.obj = pyo.Objective(expr=model.M, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 3934,
+ "output_tokens": 6575,
+ "thinking_tokens": 6154
+}

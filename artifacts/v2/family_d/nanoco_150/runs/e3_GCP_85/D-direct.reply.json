@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_GCP_85",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    num_substances = params[\"num_substances\"]\n    num_incompatibility_edges = params[\"num_incompatibility_edges\"]\n    edge_list = params[\"edge_list\"]\n\n    model = pyo.ConcreteModel()\n    substances = range(num_substances)\n    sections = range(num_substances)\n\n    model.x = pyo.Var(substances, sections, domain=pyo.Binary)\n    model.y = pyo.Var(sections, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(expr=sum(model.y[k] for k in sections), sense=pyo.minimize)\n\n    def assign_rule(mod, i):\n        return sum(mod.x[i, k] for k in sections) == 1\n    model.assign = pyo.Constraint(substances, rule=assign_rule)\n\n    def conflict_rule(mod, e, k):\n        i, j = edge_list[e]\n        return mod.x[i, k] + mod.x[j, k] <= 1\n    model.conflict = pyo.Constraint(range(num_incompatibility_edges), sections, rule=conflict_rule)\n\n    def use_rule(mod, i, k):\n        return mod.x[i, k] <= mod.y[k]\n    model.use = pyo.Constraint(substances, sections, rule=use_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4072,
+ "output_tokens": 2707,
+ "thinking_tokens": 2288
+}

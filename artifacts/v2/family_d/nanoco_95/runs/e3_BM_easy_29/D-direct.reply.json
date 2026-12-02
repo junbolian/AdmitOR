@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_BM_easy_29",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    edge_weights = params[\"edge_weights\"]\n    station_capacities = params[\"station_capacities\"]\n    edges = [\n        (0, 6), (0, 8), (1, 3), (1, 6), (1, 7), (1, 9),\n        (2, 6), (2, 8), (2, 9), (3, 7), (4, 5), (4, 7),\n        (4, 8), (4, 9), (5, 6), (5, 9), (6, 8)\n    ]\n    n_edges = len(edges)\n    n_stations = 10\n    incidents = [[] for _ in range(n_stations)]\n    for e_idx, (u, v) in enumerate(edges):\n        incidents[u].append(e_idx)\n        incidents[v].append(e_idx)\n    model = pyo.ConcreteModel()\n    model.edges = pyo.RangeSet(0, n_edges - 1)\n    model.stations = pyo.RangeSet(0, n_stations - 1)\n    model.x = pyo.Var(model.edges, domain=pyo.Binary)\n    def objective_rule(mdl):\n        return sum(edge_weights[e] * mdl.x[e] for e in mdl.edges)\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n    def capacity_rule(mdl, s):\n        return sum(mdl.x[e] for e in incidents[s]) <= station_capacities[s]\n    model.capacity = pyo.Constraint(model.stations, rule=capacity_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4187,
+ "output_tokens": 4258,
+ "thinking_tokens": 3766
+}

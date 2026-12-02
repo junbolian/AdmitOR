@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_CMST_47",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    coordinates = params[\"node_coordinates\"]\n    edge_costs = params[\"edge_costs\"]\n    max_branch = params[\"max_branch_size\"]\n    n = len(coordinates)\n    nodes = range(n)\n    non_root = range(1, n)\n    M = n - 1\n    parent_set = [(i, j) for i in nodes for j in non_root if i != j]\n    z_set = [(j, k) for j in non_root for k in non_root if j != k]\n\n    def get_c(a, b):\n        return max(edge_costs[a][b], edge_costs[b][a])\n\n    model = pyo.ConcreteModel()\n    model.parent = pyo.Var(parent_set, domain=pyo.Binary)\n    model.z = pyo.Var(z_set, domain=pyo.NonNegativeReals)\n    model.subtree = pyo.Var(non_root, domain=pyo.NonNegativeIntegers, bounds=(1, M))\n    model.obj = pyo.Objective(\n        expr=sum(get_c(i, j) * model.parent[i, j] for i, j in parent_set),\n        sense=pyo.minimize\n    )\n\n    def one_parent_rule(mdl, j):\n        return sum(mdl.parent[i, j] for i in nodes if i != j) == 1\n    model.one_parent = pyo.Constraint(non_root, rule=one_parent_rule)\n\n    def size_rule(mdl, j):\n        return mdl.subtree[j] == 1 + sum(mdl.z[j, k] for k in non_root if k != j)\n    model.size_def = pyo.Constraint(non_root, rule=size_rule)\n\n    def z_le_s_rule(mdl, j, k):\n        return mdl.z[j, k] <= mdl.subtree[k]\n    model.z_le_s = pyo.Constraint(z_set, rule=z_le_s_rule)\n\n    def z_le_p_rule(mdl, j, k):\n        return mdl.z[j, k] <= M * mdl.parent[j, k]\n    model.z_le_p = pyo.Constraint(z_set, rule=z_le_p_rule)\n\n    def z_ge_rule(mdl, j, k):\n        return mdl.z[j, k] >= mdl.subtree[k] - M * (1 - mdl.parent[j, k])\n    model.z_ge = pyo.Constraint(z_set, rule=z_ge_rule)\n\n    def branch_rule(mdl, j):\n        return mdl.subtree[j] <= max_branch + (M - max_branch) * (1 - mdl.parent[0, j])\n    model.branch_cap = pyo.Constraint(non_root, rule=branch_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4535,
+ "output_tokens": 12894,
+ "thinking_tokens": 12117
+}

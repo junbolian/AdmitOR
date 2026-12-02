@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MMCF_easy_158",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacities = params[\"capacities\"]\n    costs = params[\"costs\"]\n    demands = params[\"demands\"]\n    num_nodes = params[\"num_nodes\"]\n    num_commodities = params[\"num_commodities\"]\n\n    arcs = [\n        (0, 1), (1, 0), (0, 3), (3, 0), (0, 5), (5, 0), (0, 6), (6, 0),\n        (0, 7), (7, 0), (1, 2), (2, 1), (1, 5), (5, 1), (1, 6), (6, 1),\n        (2, 3), (3, 2), (2, 6), (6, 2), (3, 4), (4, 3), (4, 5), (5, 4),\n        (4, 6), (6, 4), (4, 7), (7, 4), (5, 6), (6, 5), (5, 7), (7, 5),\n        (6, 7), (7, 6)\n    ]\n    origins = [3, 1]\n    destinations = [7, 5]\n\n    model = pyo.ConcreteModel()\n    model.A = pyo.RangeSet(0, len(arcs) - 1)\n    model.K = pyo.RangeSet(0, num_commodities - 1)\n    model.N = pyo.RangeSet(0, num_nodes - 1)\n\n    model.flow = pyo.Var(model.K, model.A, domain=pyo.NonNegativeReals)\n    model.z = pyo.Var(domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(expr=model.z, sense=pyo.minimize)\n\n    def util_rule(mod, a):\n        return sum(mod.flow[k, a] for k in mod.K) <= mod.z * capacities[a]\n\n    model.util_con = pyo.Constraint(model.A, rule=util_rule)\n\n    def balance_rule(mod, k, n):\n        outflow = sum(mod.flow[k, a] for a in mod.A if arcs[a][0] == n)\n        inflow = sum(mod.flow[k, a] for a in mod.A if arcs[a][1] == n)\n        net = outflow - inflow\n        if n == origins[k]:\n            return net == demands[k]\n        elif n == destinations[k]:\n            return net == -demands[k]\n        else:\n            return net == 0\n\n    model.balance = pyo.Constraint(model.K, model.N, rule=balance_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4707,
+ "output_tokens": 5405,
+ "thinking_tokens": 4663
+}

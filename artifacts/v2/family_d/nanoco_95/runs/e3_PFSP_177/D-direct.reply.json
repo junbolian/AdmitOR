@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_PFSP_177",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    proc = params[\"processing_time\"]\n    n_batches = 4\n    n_units = 3\n    batches = range(n_batches)\n    units = range(n_units)\n    positions = range(n_batches)\n\n    model = pyo.ConcreteModel()\n\n    model.x = pyo.Var(positions, batches, within=pyo.Binary)\n\n    def assign_batch_rule(mdl, b):\n        return sum(mdl.x[pos, b] for pos in positions) == 1\n    model.assign_batch = pyo.Constraint(batches, rule=assign_batch_rule)\n\n    def assign_position_rule(mdl, pos):\n        return sum(mdl.x[pos, b] for b in batches) == 1\n    model.assign_position = pyo.Constraint(positions, rule=assign_position_rule)\n\n    def proc_time_rule(mdl, pos, u):\n        return sum(mdl.x[pos, b] * proc[b][u] for b in batches)\n    model.proc_time = pyo.Expression(positions, units, rule=proc_time_rule)\n\n    model.completion = pyo.Var(positions, units, within=pyo.NonNegativeReals)\n\n    def base_rule(mdl):\n        return mdl.completion[0, 0] >= mdl.proc_time[0, 0]\n    model.base_cons = pyo.Constraint(rule=base_rule)\n\n    def seq_on_machine_rule(mdl, pos, u):\n        if pos == 0:\n            return pyo.Constraint.Skip\n        return mdl.completion[pos, u] >= mdl.completion[pos - 1, u] + mdl.proc_time[pos, u]\n    model.seq_on_machine = pyo.Constraint(positions, units, rule=seq_on_machine_rule)\n\n    def seq_of_batch_rule(mdl, pos, u):\n        if u == 0:\n            return pyo.Constraint.Skip\n        return mdl.completion[pos, u] >= mdl.completion[pos, u - 1] + mdl.proc_time[pos, u]\n    model.seq_of_batch = pyo.Constraint(positions, units, rule=seq_of_batch_rule)\n\n    model.makespan = pyo.Objective(expr=model.completion[n_batches - 1, n_units - 1], sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.makespan))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4047,
+ "output_tokens": 5299,
+ "thinking_tokens": 4642
+}

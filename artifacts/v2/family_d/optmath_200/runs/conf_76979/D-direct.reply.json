@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_76979",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    p = params[\"processing_time_per_operation\"]\n    bigM = params[\"big_M\"]\n    model = pyo.ConcreteModel()\n    jobs = [0, 1, 2]\n    operations = [0, 1]\n    model.start = pyo.Var(jobs, operations, domain=pyo.NonNegativeReals)\n    model.makespan = pyo.Var(domain=pyo.NonNegativeReals)\n    disj_indices = [(j, k, o) for j in jobs for k in jobs if j < k for o in operations]\n    model.precede = pyo.Var(disj_indices, domain=pyo.Binary)\n    model.objective = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n\n    def job_precedence_rule(m, j):\n        return m.start[j, 1] >= m.start[j, 0] + p\n    model.job_precedence = pyo.Constraint(jobs, rule=job_precedence_rule)\n\n    def machine_seq1_rule(m, j, k, o):\n        return m.start[j, o] + p <= m.start[k, o] + bigM * (1 - m.precede[j, k, o])\n    model.machine_seq1 = pyo.Constraint(disj_indices, rule=machine_seq1_rule)\n\n    def machine_seq2_rule(m, j, k, o):\n        return m.start[k, o] + p <= m.start[j, o] + bigM * m.precede[j, k, o]\n    model.machine_seq2 = pyo.Constraint(disj_indices, rule=machine_seq2_rule)\n\n    def makespan_rule(m, j, o):\n        return m.makespan >= m.start[j, o] + p\n    model.makespan_constraint = pyo.Constraint(jobs, operations, rule=makespan_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3904,
+ "output_tokens": 14367,
+ "thinking_tokens": 13821
+}

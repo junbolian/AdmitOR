@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_72990",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    assets = range(8)\n    model.weights = pyo.Var(assets, bounds=(0, params[\"max_weight\"]))\n    model.budget_con = pyo.Constraint(\n        expr=sum(model.weights[i] for i in assets) == params[\"budget\"]\n    )\n    model.return_con = pyo.Constraint(\n        expr=sum(model.weights[i] * params[\"expected_returns\"][i] for i in assets) >= params[\"min_return\"]\n    )\n    # Unit variances, zero covariances (covariance data not supplied)\n    model.obj = pyo.Objective(\n        expr=sum(model.weights[i] ** 2 for i in assets),\n        sense=pyo.minimize\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3944,
+ "output_tokens": 21491,
+ "thinking_tokens": 21215
+}

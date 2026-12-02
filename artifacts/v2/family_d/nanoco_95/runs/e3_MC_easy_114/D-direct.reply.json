@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MC_easy_114",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    num_nodes = params[\"num_nodes\"]\n    source = params[\"source\"]\n    sink = params[\"sink\"]\n    coords_x = params[\"coords_x\"]\n    coords_y = params[\"coords_y\"]\n    arc_capacities = params[\"arc_capacities\"]\n    arc_unit_costs = params[\"arc_unit_costs\"]\n    arcs = [(0, 1), (1, 2), (1, 4), (1, 5), (1, 7), (2, 3), (3, 4), (4, 5), (4, 8), (4, 9), (5, 6), (5, 7), (6, 7), (7, 8), (8, 9)]\n    model = pyo.ConcreteModel()\n    model.node_set = pyo.RangeSet(0, num_nodes - 1)\n    model.arc_idx = pyo.RangeSet(0, len(arcs) - 1)\n    model.in_S = pyo.Var(model.node_set, domain=pyo.Binary)\n    model.in_S[source].fix(1)\n    model.in_S[sink].fix(0)\n    model.cut_indicator = pyo.Var(model.arc_idx, domain=pyo.NonNegativeReals)\n    def cut_indicator_rule(mdl, a):\n        i, j = arcs[a]\n        return mdl.cut_indicator[a] >= mdl.in_S[i] - mdl.in_S[j]\n    model.cut_con = pyo.Constraint(model.arc_idx, rule=cut_indicator_rule)\n    def objective_rule(mdl):\n        return sum(arc_unit_costs[a] * mdl.cut_indicator[a] for a in mdl.arc_idx)\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4355,
+ "output_tokens": 14277,
+ "thinking_tokens": 13738
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_32776",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    min_return = params[\"min_return\"]\n    max_weight = params[\"max_weight\"]\n    budget = params[\"budget\"]\n\n    n = 8\n    mu = [0.10, 0.12, 0.15, 0.08, 0.11, 0.09, 0.14, 0.13]\n    var = [0.04, 0.06, 0.05, 0.03, 0.07, 0.035, 0.055, 0.045]\n    corr = 0.2\n    cov = [[0.0] * n for _ in range(n)]\n    for i in range(n):\n        for j in range(n):\n            if i == j:\n                cov[i][j] = var[i]\n            else:\n                cov[i][j] = corr * (var[i] * var[j]) ** 0.5\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n - 1)\n    model.w = pyo.Var(model.I, bounds=(0, max_weight))\n\n    def risk_rule(mdl):\n        return sum(cov[i][j] * mdl.w[i] * mdl.w[j] for i in mdl.I for j in mdl.I)\n\n    model.risk = pyo.Objective(rule=risk_rule, sense=pyo.minimize)\n\n    def return_rule(mdl):\n        return sum(mu[i] * mdl.w[i] for i in mdl.I) >= min_return\n\n    model.min_return_con = pyo.Constraint(rule=return_rule)\n\n    def budget_rule(mdl):\n        return sum(mdl.w[i] for i in mdl.I) == budget\n\n    model.budget_con = pyo.Constraint(rule=budget_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.risk))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 3850,
+ "output_tokens": 7138,
+ "thinking_tokens": 6598
+}

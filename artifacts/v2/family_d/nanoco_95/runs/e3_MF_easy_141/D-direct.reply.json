@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MF_easy_141",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacities = params[\"capacities\"]\n    costs = params[\"costs\"]\n    arcs = [(0, 1), (1, 2), (1, 7), (2, 3), (2, 6), (3, 4), (3, 8), (3, 9), (4, 5), (4, 8), (5, 6), (6, 7), (7, 8), (7, 9), (8, 9)]\n    num_arcs = len(arcs)\n    incoming = [[] for _ in range(10)]\n    outgoing = [[] for _ in range(10)]\n    for idx, (src, dst) in enumerate(arcs):\n        outgoing[src].append(idx)\n        incoming[dst].append(idx)\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(range(num_arcs), domain=pyo.NonNegativeReals)\n    def capacity_rule(mdl, i):\n        return mdl.flow[i] <= capacities[i]\n    model.capacity_limit = pyo.Constraint(range(num_arcs), rule=capacity_rule)\n    def conservation_rule(mdl, node):\n        return (sum(mdl.flow[i] for i in incoming[node]) ==\n                sum(mdl.flow[i] for i in outgoing[node]))\n    model.flow_conservation = pyo.Constraint(range(1, 9), rule=conservation_rule)\n    total_delivered = sum(model.flow[i] for i in outgoing[0])\n    model.objective = pyo.Objective(expr=total_delivered, sense=pyo.maximize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4561,
+ "output_tokens": 35767,
+ "thinking_tokens": 35290
+}

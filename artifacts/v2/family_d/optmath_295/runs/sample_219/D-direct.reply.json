@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_219",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    costs = params[\"costs\"]\n    total_assignments = params[\"total_assignments\"]\n    peaks = range(4)\n    aminos = range(5)\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(peaks, aminos, within=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(costs[i][j] * model.x[i, j] for i in peaks for j in aminos),\n        sense=pyo.minimize,\n    )\n\n    model.peak_at_most_one = pyo.ConstraintList()\n    for i in peaks:\n        model.peak_at_most_one.add(sum(model.x[i, j] for j in aminos) <= 1)\n\n    model.amino_at_most_one = pyo.ConstraintList()\n    for j in aminos:\n        model.amino_at_most_one.add(sum(model.x[i, j] for i in peaks) <= 1)\n\n    model.exact_assignments = pyo.Constraint(\n        expr=sum(model.x[i, j] for i in peaks for j in aminos) == total_assignments\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4117,
+ "output_tokens": 4831,
+ "thinking_tokens": 4460
+}

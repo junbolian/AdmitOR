@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_AP_easy_3",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost_matrix = params[\"cost_matrix\"]\n    n = 5\n    model = pyo.ConcreteModel()\n    model.advertisers = pyo.RangeSet(0, n - 1)\n    model.slots = pyo.RangeSet(0, n - 1)\n    model.assign = pyo.Var(model.advertisers, model.slots, domain=pyo.Binary)\n\n    def objective_rule(mdl):\n        return sum(cost_matrix[i][j] * mdl.assign[i, j]\n                   for i in mdl.advertisers for j in mdl.slots)\n\n    model.total_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def one_slot_per_advertiser(mdl, i):\n        return sum(mdl.assign[i, j] for j in mdl.slots) == 1\n\n    model.advertiser_assign = pyo.Constraint(model.advertisers, rule=one_slot_per_advertiser)\n\n    def one_advertiser_per_slot(mdl, j):\n        return sum(mdl.assign[i, j] for i in mdl.advertisers) == 1\n\n    model.slot_fill = pyo.Constraint(model.slots, rule=one_advertiser_per_slot)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4059,
+ "output_tokens": 2028,
+ "thinking_tokens": 1632
+}

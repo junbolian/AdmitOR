@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_156",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    team_cost = params[\"team_cost\"]\n    area_requirement = params[\"area_requirement\"]\n    model = pyo.ConcreteModel()\n    model.teams = pyo.RangeSet(1, 13)\n    model.areas = pyo.RangeSet(1, 17)\n    model.select = pyo.Var(model.teams, domain=pyo.Binary)\n    coverage = {\n        1: [5, 7, 11],\n        2: [1, 2, 5, 9, 11],\n        3: [4, 6],\n        4: [2, 5, 8, 10, 11],\n        5: [2, 6, 7, 9, 10],\n        6: [1, 7, 8, 12],\n        7: [3, 5, 13],\n        8: [2, 7, 9, 12, 13],\n        9: [13],\n        10: [2, 5, 6, 7, 9, 12],\n        11: [2, 3, 6, 7, 8, 10, 11],\n        12: [6, 11],\n        13: [2, 3, 12],\n        14: [6, 10, 11, 12],\n        15: [4, 5, 9, 11],\n        16: [3, 5, 9, 12, 13],\n        17: [5, 7, 8],\n    }\n    model.obj = pyo.Objective(\n        expr=sum(team_cost[t - 1] * model.select[t] for t in model.teams),\n        sense=pyo.minimize,\n    )\n\n    def cover_rule(mod, a):\n        return sum(mod.select[t] for t in coverage[a]) >= area_requirement[a - 1]\n\n    model.area_cover = pyo.Constraint(model.areas, rule=cover_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4282,
+ "output_tokens": 5375,
+ "thinking_tokens": 4791
+}

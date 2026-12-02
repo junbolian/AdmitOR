@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_194682",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    package_weight = params[\"package_weight\"]\n    truck_capacity = params[\"truck_capacity\"]\n    n_packages = 10\n    n_trucks = 10\n\n    model = pyo.ConcreteModel()\n    model.packages = pyo.RangeSet(n_packages)\n    model.trucks = pyo.RangeSet(n_trucks)\n\n    model.assign = pyo.Var(model.packages, model.trucks, domain=pyo.Binary)\n    model.used = pyo.Var(model.trucks, domain=pyo.Binary)\n\n    def one_truck_rule(mdl, i):\n        return sum(mdl.assign[i, j] for j in mdl.trucks) == 1\n    model.one_truck = pyo.Constraint(model.packages, rule=one_truck_rule)\n\n    def capacity_rule(mdl, j):\n        return (\n            sum(package_weight * mdl.assign[i, j] for i in mdl.packages)\n            <= truck_capacity * mdl.used[j]\n        )\n    model.capacity = pyo.Constraint(model.trucks, rule=capacity_rule)\n\n    model.objective = pyo.Objective(\n        expr=sum(model.used[j] for j in model.trucks), sense=pyo.minimize\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4035,
+ "output_tokens": 2062,
+ "thinking_tokens": 1666
+}

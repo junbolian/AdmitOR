@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_89",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    num_origins = params[\"num_origins\"]\n    num_destinations = params[\"num_destinations\"]\n\n    model = pyo.ConcreteModel()\n    model.origins = pyo.RangeSet(0, num_origins - 1)\n    model.destinations = pyo.RangeSet(0, num_destinations - 1)\n\n    model.x = pyo.Var(model.origins, model.destinations, domain=pyo.NonNegativeReals)\n\n    def supply_rule(model, i):\n        return sum(model.x[i, j] for j in model.destinations) <= supply[i]\n\n    model.supply_con = pyo.Constraint(model.origins, rule=supply_rule)\n\n    def demand_rule(model, j):\n        return sum(model.x[i, j] for i in model.origins) == demand[j]\n\n    model.demand_con = pyo.Constraint(model.destinations, rule=demand_rule)\n\n    def obj_rule(model):\n        return sum(cost[i][j] * model.x[i, j] for i in model.origins for j in model.destinations)\n\n    model.objective = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 6133,
+ "output_tokens": 2963,
+ "thinking_tokens": 2552
+}

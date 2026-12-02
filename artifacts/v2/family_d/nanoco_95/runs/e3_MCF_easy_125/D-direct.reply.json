@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MCF_easy_125",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = [\n        params[\"supply_0\"],\n        params[\"supply_1\"],\n        params[\"supply_2\"],\n        params[\"supply_3\"],\n        -params[\"demand_4\"],\n        -params[\"demand_5\"],\n    ]\n    coord_x = params[\"coord_x\"]\n    coord_y = params[\"coord_y\"]\n    capacity = params[\"capacity\"]\n    unit_cost = params[\"unit_cost\"]\n    arcs = [\n        (0, 2), (0, 3), (1, 2), (1, 3),\n        (2, 4), (2, 5), (3, 4), (3, 5),\n        (0, 4), (0, 5), (1, 4), (1, 5),\n    ]\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(range(12), domain=pyo.NonNegativeReals)\n\n    def cap_rule(mdl, i):\n        return mdl.flow[i] <= capacity[i]\n\n    model.cap_con = pyo.Constraint(range(12), rule=cap_rule)\n\n    def balance_rule(mdl, n):\n        outflow = sum(mdl.flow[i] for i, (u, v) in enumerate(arcs) if u == n)\n        inflow = sum(mdl.flow[i] for i, (u, v) in enumerate(arcs) if v == n)\n        return outflow - inflow == supply[n]\n\n    model.balance = pyo.Constraint(range(6), rule=balance_rule)\n\n    def obj_rule(mdl):\n        return sum(unit_cost[i] * mdl.flow[i] for i in range(12))\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4502,
+ "output_tokens": 2587,
+ "thinking_tokens": 2068
+}

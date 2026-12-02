@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_93",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    preferences = params[\"preferences\"]\n    participant_capacity = params[\"participant_capacity\"]\n    car_capacity = params[\"car_capacity\"]\n    model = pyo.ConcreteModel()\n    participants = range(8)\n    cars = range(7)\n    model.x = pyo.Var(participants, cars, domain=pyo.Binary)\n\n    def obj_rule(mod):\n        return sum(mod.x[p, c] for p in participants for c in cars)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def pref_rule(mod, p, c):\n        return mod.x[p, c] <= preferences[p][c]\n    model.pref_con = pyo.Constraint(participants, cars, rule=pref_rule)\n\n    def part_rule(mod, p):\n        return sum(mod.x[p, c] for c in cars) <= participant_capacity\n    model.part_con = pyo.Constraint(participants, rule=part_rule)\n\n    def car_rule(mod, c):\n        return sum(mod.x[p, c] for p in participants) <= car_capacity\n    model.car_con = pyo.Constraint(cars, rule=car_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5031,
+ "output_tokens": 1023,
+ "thinking_tokens": 635
+}

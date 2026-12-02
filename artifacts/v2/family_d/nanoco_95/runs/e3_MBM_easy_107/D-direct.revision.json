@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MBM_easy_107",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    users = range(7)\n    freqs = range(5)\n    feasible = [\n        (0, 0), (0, 2), (0, 3),\n        (1, 4),\n        (2, 0), (2, 1), (2, 2),\n        (3, 0), (3, 2), (3, 4),\n        (4, 0), (4, 2), (4, 3), (4, 4),\n        (5, 0),\n    ]\n    model.assign = pyo.Var(feasible, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(model.assign[u, f] for (u, f) in feasible),\n        sense=pyo.maximize,\n    )\n    def user_limit(m, u):\n        terms = [(uu, f) for (uu, f) in feasible if uu == u]\n        if not terms:\n            return pyo.Constraint.Feasible\n        return sum(m.assign[uu, f] for (uu, f) in terms) <= 1\n    model.user_limit = pyo.Constraint(users, rule=user_limit)\n    def freq_limit(m, f):\n        terms = [(u, ff) for (u, ff) in feasible if ff == f]\n        if not terms:\n            return pyo.Constraint.Feasible\n        return sum(m.assign[u, ff] for (u, ff) in terms) <= 1\n    model.freq_limit = pyo.Constraint(freqs, rule=freq_limit)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4429,
+ "output_tokens": 2423,
+ "thinking_tokens": 1947
+}

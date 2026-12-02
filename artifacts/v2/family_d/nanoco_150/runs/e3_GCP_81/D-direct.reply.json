@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_GCP_81",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    num_courses = params[\"num_courses\"]\n    num_edges = params[\"num_edges\"]\n    min_slots = params[\"min_slots\"]\n    max_slots = params[\"max_slots\"]\n    edge_list = params[\"edge_list\"]\n    slot_cost = params[\"slot_cost\"]\n\n    model = pyo.ConcreteModel()\n    C = range(num_courses)\n    S = range(max_slots)\n\n    model.x = pyo.Var(C, S, domain=pyo.Binary)\n    model.y = pyo.Var(S, domain=pyo.Binary)\n\n    def one_slot(mod, c):\n        return sum(mod.x[c, s] for s in S) == 1\n    model.one_slot = pyo.Constraint(C, rule=one_slot)\n\n    def no_conflict(mod, k, s):\n        i, j = edge_list[k]\n        return mod.x[i, s] + mod.x[j, s] <= 1\n    model.no_conflict = pyo.Constraint(range(num_edges), S, rule=no_conflict)\n\n    def slot_used(mod, c, s):\n        return mod.x[c, s] <= mod.y[s]\n    model.slot_used = pyo.Constraint(C, S, rule=slot_used)\n\n    model.at_least = pyo.Constraint(expr=sum(model.y[s] for s in S) >= min_slots)\n\n    model.obj = pyo.Objective(expr=slot_cost * sum(model.y[s] for s in S), sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4144,
+ "output_tokens": 6179,
+ "thinking_tokens": 5696
+}

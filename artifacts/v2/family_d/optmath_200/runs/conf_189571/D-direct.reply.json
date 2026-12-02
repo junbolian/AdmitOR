@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_189571",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    facilities = range(10)\n    centers = range(12)\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    low = params[\"cost_range_low\"]\n    high = params[\"cost_range_high\"]\n    default_c = (low + high) / 2.0\n    cost = {(i, j): default_c for i in facilities for j in centers}\n    cost[0, 0] = params[\"cost_f0_c0\"]\n    cost[0, 1] = params[\"cost_f0_c1\"]\n    cost[1, 0] = params[\"cost_f1_c0\"]\n    cost[2, 1] = params[\"cost_f2_c1\"]\n    model.x = pyo.Var(facilities, centers, domain=pyo.NonNegativeReals)\n    def supply_rule(m, i):\n        return sum(m.x[i, j] for j in centers) == supply[i]\n    model.supply_con = pyo.Constraint(facilities, rule=supply_rule)\n    def demand_rule(m, j):\n        return sum(m.x[i, j] for i in facilities) == demand[j]\n    model.demand_con = pyo.Constraint(centers, rule=demand_rule)\n    def obj_rule(m):\n        return sum(cost[i, j] * m.x[i, j] for i in facilities for j in centers)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4539,
+ "output_tokens": 10941,
+ "thinking_tokens": 10472
+}

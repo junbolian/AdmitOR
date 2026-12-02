@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_126",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    min_contributors = params[\"min_contributors\"]\n    min_delivery = params[\"min_delivery\"]\n\n    producers = range(5)\n    contracts = range(7)\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(producers, contracts, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(producers, contracts, domain=pyo.Binary)\n\n    def obj_rule(m):\n        return sum(cost[i][j] * m.x[i, j] for i in producers for j in contracts)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cap_rule(m, i):\n        return sum(m.x[i, j] for j in contracts) <= capacity[i]\n    model.capacity_con = pyo.Constraint(producers, rule=cap_rule)\n\n    def dem_rule(m, j):\n        return sum(m.x[i, j] for i in producers) >= demand[j]\n    model.demand_con = pyo.Constraint(contracts, rule=dem_rule)\n\n    def contrib_rule(m, j):\n        return sum(m.y[i, j] for i in producers) >= min_contributors[j]\n    model.min_contrib_con = pyo.Constraint(contracts, rule=contrib_rule)\n\n    def lower_link_rule(m, i, j):\n        return m.x[i, j] >= min_delivery[i] * m.y[i, j]\n    model.lower_link_con = pyo.Constraint(producers, contracts, rule=lower_link_rule)\n\n    def upper_link_rule(m, i, j):\n        return m.x[i, j] <= capacity[i] * m.y[i, j]\n    model.upper_link_con = pyo.Constraint(producers, contracts, rule=upper_link_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4478,
+ "output_tokens": 5042,
+ "thinking_tokens": 4464
+}

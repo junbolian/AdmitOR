@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_122877",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    employee_availability = params[\"employee_availability\"]\n    project_requirements = params[\"project_requirements\"]\n    assignment_costs = params[\"assignment_costs\"]\n    capacity_limits = params[\"capacity_limits\"]\n\n    n_emp = len(employee_availability)\n    n_proj = len(project_requirements)\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_emp - 1)\n    model.J = pyo.RangeSet(0, n_proj - 1)\n\n    model.x = pyo.Var(model.I, model.J, domain=pyo.NonNegativeReals)\n\n    def emp_avail_rule(m, i):\n        return sum(m.x[i, j] for j in m.J) == employee_availability[i]\n    model.emp_avail = pyo.Constraint(model.I, rule=emp_avail_rule)\n\n    def proj_req_rule(m, j):\n        return sum(m.x[i, j] for i in m.I) == project_requirements[j]\n    model.proj_req = pyo.Constraint(model.J, rule=proj_req_rule)\n\n    def cap_limit_rule(m, i, j):\n        return m.x[i, j] <= capacity_limits[i][j]\n    model.cap_limit = pyo.Constraint(model.I, model.J, rule=cap_limit_rule)\n\n    def total_cost_rule(m):\n        return sum(assignment_costs[i][j] * m.x[i, j] for i in m.I for j in m.J)\n    model.total_cost = pyo.Objective(rule=total_cost_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except ValueError:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 5076,
+ "output_tokens": 2773,
+ "thinking_tokens": 2261
+}

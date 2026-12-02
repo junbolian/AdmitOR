@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_42005",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    net_supply = params[\"net_supply\"]\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n    n = params[\"num_cities\"]\n\n    model = pyo.ConcreteModel()\n    arcs = [(i, j) for i in range(n) for j in range(n) if i != j]\n    cost_map = {arcs[k]: cost[k] for k in range(len(arcs))}\n    cap_map = {arcs[k]: capacity[k] for k in range(len(arcs))}\n\n    def flow_bounds(m, i, j):\n        return (0, cap_map[(i, j)])\n\n    model.flow = pyo.Var(arcs, domain=pyo.NonNegativeReals, bounds=flow_bounds)\n\n    def obj_rule(m):\n        return sum(cost_map[(i, j)] * m.flow[i, j] for (i, j) in arcs)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def balance_rule(m, i):\n        outflow = sum(m.flow[i, j] for j in range(n) if j != i)\n        inflow = sum(m.flow[j, i] for j in range(n) if j != i)\n        return outflow - inflow == net_supply[i]\n\n    model.balance = pyo.Constraint(range(n), rule=balance_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4702,
+ "output_tokens": 3176,
+ "thinking_tokens": 2745
+}

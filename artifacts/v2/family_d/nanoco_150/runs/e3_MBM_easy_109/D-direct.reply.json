@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MBM_easy_109",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    tasks = range(7)\n    servers = range(5)\n    edges = [\n        (0, 3), (0, 4),\n        (1, 0), (1, 3), (1, 4),\n        (2, 0), (2, 3),\n        (3, 1), (3, 2),\n        (4, 0), (4, 1),\n        (5, 2),\n        (6, 0), (6, 3), (6, 4),\n    ]\n    model.assign = pyo.Var(edges, domain=pyo.Binary)\n\n    def obj_rule(mod):\n        return sum(mod.assign[e] for e in edges)\n    model.total_matches = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def task_limit(mod, t):\n        return sum(mod.assign[e] for e in edges if e[0] == t) <= 1\n    model.task_limit = pyo.Constraint(tasks, rule=task_limit)\n\n    def server_limit(mod, s):\n        return sum(mod.assign[e] for e in edges if e[1] == s) <= 1\n    model.server_limit = pyo.Constraint(servers, rule=server_limit)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_matches))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 3939,
+ "output_tokens": 3213,
+ "thinking_tokens": 2801
+}

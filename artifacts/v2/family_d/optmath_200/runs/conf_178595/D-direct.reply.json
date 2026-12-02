@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_178595",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_cost = params[\"fixed_cost\"]\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    shipping_cost = params[\"shipping_cost\"]\n\n    model = pyo.ConcreteModel()\n\n    n_fac = len(fixed_cost)\n    n_cust = len(demand)\n    model.facilities = pyo.RangeSet(0, n_fac - 1)\n    model.customers = pyo.RangeSet(0, n_cust - 1)\n\n    model.open = pyo.Var(model.facilities, domain=pyo.Binary)\n    model.ship = pyo.Var(model.customers, model.facilities, domain=pyo.NonNegativeReals)\n\n    def demand_rule(mdl, i):\n        return sum(mdl.ship[i, j] for j in mdl.facilities) == demand[i]\n    model.demand_con = pyo.Constraint(model.customers, rule=demand_rule)\n\n    def capacity_rule(mdl, j):\n        return sum(mdl.ship[i, j] for i in mdl.customers) <= capacity[j] * mdl.open[j]\n    model.capacity_con = pyo.Constraint(model.facilities, rule=capacity_rule)\n\n    def obj_rule(mdl):\n        fixed = sum(fixed_cost[j] * mdl.open[j] for j in mdl.facilities)\n        variable = sum(shipping_cost[i][j] * mdl.ship[i, j]\n                       for i in mdl.customers for j in mdl.facilities)\n        return fixed + variable\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4579,
+ "output_tokens": 1816,
+ "thinking_tokens": 1331
+}

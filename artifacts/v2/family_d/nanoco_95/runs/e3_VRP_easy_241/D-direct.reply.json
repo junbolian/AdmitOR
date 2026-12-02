@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_VRP_easy_241",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    dist = params[\"distance_matrix\"]\n    hub_coordinates = params[\"hub_coordinates\"]\n    customer_coordinates = params[\"customer_coordinates\"]\n    num_vehicles = params[\"num_vehicles\"]\n\n    nodes = list(range(9))\n    customers = list(range(1, 9))\n    arcs = [(i, j) for i in nodes for j in nodes if i != j]\n    mtz_pairs = [(i, j) for i in customers for j in customers if i != j]\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(arcs, within=pyo.Binary)\n    model.u = pyo.Var(customers, bounds=(1, 8))\n\n    def obj_rule(mdl):\n        return sum(dist[i][j] * mdl.x[i, j] for (i, j) in arcs)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def out_degree(mdl, i):\n        return sum(mdl.x[i, j] for j in nodes if j != i) == 1\n    model.out_degree = pyo.Constraint(customers, rule=out_degree)\n\n    def in_degree(mdl, i):\n        return sum(mdl.x[j, i] for j in nodes if j != i) == 1\n    model.in_degree = pyo.Constraint(customers, rule=in_degree)\n\n    def depot_departures(mdl):\n        return sum(mdl.x[0, j] for j in customers) <= num_vehicles\n    model.depot_departures = pyo.Constraint(rule=depot_departures)\n\n    def mtz(mdl, i, j):\n        return mdl.u[i] - mdl.u[j] + 8 * mdl.x[i, j] <= 7\n    model.mtz = pyo.Constraint(mtz_pairs, rule=mtz)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4489,
+ "output_tokens": 11708,
+ "thinking_tokens": 11159
+}

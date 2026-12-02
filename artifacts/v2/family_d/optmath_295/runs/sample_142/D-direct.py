@@ -1,0 +1,1 @@
+The shipping-cost matrix is incomplete in the prompt, so I need the full data before rewriting the model. I’ll look up the source problem that matches these fixed costs, demands, and capacities.

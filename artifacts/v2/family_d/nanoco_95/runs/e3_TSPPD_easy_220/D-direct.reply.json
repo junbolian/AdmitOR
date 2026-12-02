@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_TSPPD_easy_220",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    distance_matrix = params[\"distance_matrix\"]\n    coords = params[\"coords\"]\n    num_nodes = 7\n    nodes = list(range(num_nodes))\n    customers = list(range(1, num_nodes))\n    pickup_delivery_pairs = [(4, 3), (2, 6), (5, 1)]\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(nodes, nodes, within=pyo.Binary)\n    model.u = pyo.Var(customers, within=pyo.Reals, bounds=(1, num_nodes - 1))\n\n    def fix_diag_rule(m, i):\n        return m.x[i, i] == 0\n    model.fix_diag = pyo.Constraint(nodes, rule=fix_diag_rule)\n\n    model.obj = pyo.Objective(\n        expr=sum(distance_matrix[i][j] * model.x[i, j] for i in nodes for j in nodes),\n        sense=pyo.minimize,\n    )\n\n    def out_degree_rule(m, i):\n        return sum(m.x[i, j] for j in nodes) == 1\n    model.out_degree = pyo.Constraint(nodes, rule=out_degree_rule)\n\n    def in_degree_rule(m, j):\n        return sum(m.x[i, j] for i in nodes) == 1\n    model.in_degree = pyo.Constraint(nodes, rule=in_degree_rule)\n\n    def mtz_rule(m, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return m.u[i] - m.u[j] + (num_nodes - 1) * m.x[i, j] <= num_nodes - 2\n    model.mtz = pyo.Constraint(customers, customers, rule=mtz_rule)\n\n    def precedence_rule(m, k):\n        p, d = pickup_delivery_pairs[k]\n        return m.u[p] <= m.u[d] - 1\n    model.precedence = pyo.Constraint(range(len(pickup_delivery_pairs)), rule=precedence_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4319,
+ "output_tokens": 6691,
+ "thinking_tokens": 6076
+}

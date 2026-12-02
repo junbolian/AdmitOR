@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_109",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    T = [0, 1, 2]\n    P = [0, 1, 2, 3, 4]\n\n    base_cost = params[\"base_cost\"]\n    per_mw_cost = params[\"per_mw_cost\"]\n    startup_cost = params[\"startup_cost\"]\n    demand = params[\"demand\"]\n    reserve_demand = params[\"reserve_demand\"]\n    min_output = params[\"min_output\"]\n    max_output = params[\"max_output\"]\n    max_generators = params[\"max_generators\"]\n    initial_startup_allowance = params[\"initial_startup_allowance\"]\n\n    model.n = pyo.Var(T, P, domain=pyo.NonNegativeIntegers)\n    model.s = pyo.Var(T, P, domain=pyo.NonNegativeIntegers)\n    model.pwr = pyo.Var(T, P, domain=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(\n            base_cost[t] * m.n[t, p]\n            + per_mw_cost[t] * m.pwr[t, p]\n            + startup_cost[t] * m.s[t, p]\n            for t in T for p in P\n        )\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def demand_rule(m, p):\n        return sum(m.pwr[t, p] for t in T) >= demand[p]\n    model.demand_con = pyo.Constraint(P, rule=demand_rule)\n\n    def reserve_rule(m, p):\n        return sum(max_output[t] * m.n[t, p] for t in T) >= reserve_demand[p]\n    model.reserve_con = pyo.Constraint(P, rule=reserve_rule)\n\n    def min_pwr_rule(m, t, p):\n        return m.pwr[t, p] >= min_output[t] * m.n[t, p]\n    model.min_pwr_con = pyo.Constraint(T, P, rule=min_pwr_rule)\n\n    def max_pwr_rule(m, t, p):\n        return m.pwr[t, p] <= max_output[t] * m.n[t, p]\n    model.max_pwr_con = pyo.Constraint(T, P, rule=max_pwr_rule)\n\n    def max_gen_rule(m, t, p):\n        return m.n[t, p] <= max_generators[t]\n    model.max_gen_con = pyo.Constraint(T, P, rule=max_gen_rule)\n\n    def startup_rule(m, t, p):\n        if p == 0:\n            return m.n[t, p] <= m.s[t, p] + initial_startup_allowance[t]\n        return m.n[t, p] <= m.n[t, p - 1] + m.s[t, p]\n    model.startup_con = pyo.Constraint(T, P, rule=startup_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4812,
+ "output_tokens": 3678,
+ "thinking_tokens": 2846
+}

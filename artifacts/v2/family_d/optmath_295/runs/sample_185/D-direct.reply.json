@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_185",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cities = [0, 1, 2, 3, 4, 5, 6]\n    n = 7\n    arcs = [(i, j) for i in cities for j in cities if i != j]\n    dist = {(i, j): params[f\"distance_{i}_{j}\"] for i, j in arcs}\n    pos_min = params[\"position_min\"]\n    pos_max = params[\"position_max\"]\n\n    model = pyo.ConcreteModel()\n    model.arcs = pyo.Set(initialize=arcs, dimen=2)\n    model.x = pyo.Var(model.arcs, domain=pyo.Binary)\n    model.u = pyo.Var(cities, domain=pyo.Reals)\n    for i in cities:\n        model.u[i].setlb(pos_min)\n        model.u[i].setub(pos_max)\n\n    model.obj = pyo.Objective(\n        expr=sum(dist[i, j] * model.x[i, j] for i, j in arcs),\n        sense=pyo.minimize,\n    )\n\n    def leave_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in cities if j != i) == 1\n\n    model.leave = pyo.Constraint(cities, rule=leave_rule)\n\n    def enter_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in cities if i != j) == 1\n\n    model.enter = pyo.Constraint(cities, rule=enter_rule)\n\n    def mtz_rule(mdl, i, j):\n        if i == j or i == 0 or j == 0:\n            return pyo.Constraint.Skip\n        return mdl.u[i] - mdl.u[j] + n * mdl.x[i, j] <= n - 1\n\n    model.mtz = pyo.Constraint(cities, cities, rule=mtz_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 5013,
+ "output_tokens": 11475,
+ "thinking_tokens": 10925
+}

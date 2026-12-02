@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_20688",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\n\ndef _at(value, index):\n    if isinstance(value, (int, float)):\n        return value\n    return value[index]\n\n\ndef _pair_coeff(value, p, c):\n    if isinstance(value, (int, float)):\n        return value\n    row = value[p]\n    if isinstance(row, (int, float)):\n        return row\n    return row[c]\n\n\ndef solve(params):\n    prefs = params[\"participant_preferences\"]\n    car_cap = params[\"car_capacity\"]\n    part_cap = params[\"participant_capacity\"]\n    assign_val = params[\"assignment_value\"]\n    num_p = 7\n    num_c = 7\n\n    model = pyo.ConcreteModel()\n    model.assign = pyo.Var(range(num_p), range(num_c), within=pyo.Binary)\n\n    model.total_value = pyo.Objective(\n        expr=sum(\n            _pair_coeff(assign_val, p, c) * model.assign[p, c]\n            for p in range(num_p)\n            for c in range(num_c)\n        ),\n        sense=pyo.maximize,\n    )\n\n    def pref_rule(mod, p, c):\n        return mod.assign[p, c] <= prefs[p][c]\n\n    model.pref_limit = pyo.Constraint(range(num_p), range(num_c), rule=pref_rule)\n\n    def part_rule(mod, p):\n        return sum(mod.assign[p, c] for c in range(num_c)) <= _at(part_cap, p)\n\n    model.part_limit = pyo.Constraint(range(num_p), rule=part_rule)\n\n    def car_rule(mod, c):\n        return sum(mod.assign[p, c] for p in range(num_p)) <= _at(car_cap, c)\n\n    model.car_limit = pyo.Constraint(range(num_c), rule=car_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_value))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except (ValueError, TypeError):\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4784,
+ "output_tokens": 16675,
+ "thinking_tokens": 16117
+}

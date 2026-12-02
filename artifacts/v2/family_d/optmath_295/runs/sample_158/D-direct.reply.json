@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_158",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit\"]\n    demand = params[\"demand\"]\n    companies = range(3)\n    markets = range(4)\n    products = range(2)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(companies, markets, products, domain=pyo.NonNegativeReals)\n    def objective_rule(mdl):\n        return sum(profit[c][mk][p] * mdl.x[c, mk, p]\n                   for c in companies for mk in markets for p in products)\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n    def demand_rule(mdl, mk, p):\n        return sum(mdl.x[c, mk, p] for c in companies) == demand[mk][p]\n    model.demand_con = pyo.Constraint(markets, products, rule=demand_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4759,
+ "output_tokens": 3686,
+ "thinking_tokens": 3382
+}

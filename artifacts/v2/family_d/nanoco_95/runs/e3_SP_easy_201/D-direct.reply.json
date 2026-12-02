@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_SP_easy_201",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    nodes = list(range(10))\n    arcs = [\n        (0, 1), (0, 7), (1, 2), (1, 7), (2, 3), (2, 6),\n        (3, 4), (3, 5), (3, 8), (3, 9), (4, 5), (4, 8),\n        (5, 6), (6, 7), (7, 8), (7, 9), (8, 9)\n    ]\n    cost_names = [\n        \"arc_cost_0_1\", \"arc_cost_0_7\", \"arc_cost_1_2\", \"arc_cost_1_7\",\n        \"arc_cost_2_3\", \"arc_cost_2_6\", \"arc_cost_3_4\", \"arc_cost_3_5\",\n        \"arc_cost_3_8\", \"arc_cost_3_9\", \"arc_cost_4_5\", \"arc_cost_4_8\",\n        \"arc_cost_5_6\", \"arc_cost_6_7\", \"arc_cost_7_8\", \"arc_cost_7_9\",\n        \"arc_cost_8_9\"\n    ]\n    costs = {arcs[k]: params[cost_names[k]] for k in range(len(arcs))}\n    supply = {0: params[\"supply_source\"]}\n    for n in range(1, 9):\n        supply[n] = params[\"intermediate_supply\"]\n    supply[9] = -params[\"demand_sink\"]\n    model.flow = pyo.Var(arcs, bounds=(0, 1))\n\n    def balance_rule(mdl, n):\n        outflow = sum(mdl.flow[i, j] for (i, j) in arcs if i == n)\n        inflow = sum(mdl.flow[i, j] for (i, j) in arcs if j == n)\n        return outflow - inflow == supply[n]\n\n    model.balance = pyo.Constraint(nodes, rule=balance_rule)\n\n    def objective_rule(mdl):\n        return sum(costs[a] * mdl.flow[a] for a in arcs)\n\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4791,
+ "output_tokens": 5055,
+ "thinking_tokens": 4412
+}

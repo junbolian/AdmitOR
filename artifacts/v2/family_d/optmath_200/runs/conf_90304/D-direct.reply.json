@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_90304",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    participants = range(7)\n    cars = range(7)\n    model.assign = pyo.Var(participants, cars, domain=pyo.Binary)\n\n    pref = params[\"preference\"]\n    part_cap = params[\"participant_capacity\"]\n    car_cap = params[\"car_capacity\"]\n    assign_val = params[\"assignment_value\"]\n\n    def objective_rule(mdl):\n        return assign_val * sum(mdl.assign[p, c] for p in participants for c in cars)\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n\n    def participant_cap_rule(mdl, p):\n        return sum(mdl.assign[p, c] for c in cars) <= part_cap\n    model.participant_cap = pyo.Constraint(participants, rule=participant_cap_rule)\n\n    def car_cap_rule(mdl, c):\n        return sum(mdl.assign[p, c] for p in participants) <= car_cap\n    model.car_cap = pyo.Constraint(cars, rule=car_cap_rule)\n\n    def preference_rule(mdl, p, c):\n        return mdl.assign[p, c] <= pref[p][c]\n    model.preference_con = pyo.Constraint(participants, cars, rule=preference_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4463,
+ "output_tokens": 3891,
+ "thinking_tokens": 3486
+}

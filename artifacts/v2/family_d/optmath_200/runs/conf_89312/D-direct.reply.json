@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_89312",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    months = [1, 2, 3, 4, 5]\n    model.months = pyo.Set(initialize=months)\n\n    demand = params[\"demand\"]\n    prod_cost = params[\"production_cost\"]\n    inv_cost = params[\"inventory_cost\"]\n    back_cost = params[\"backlog_cost\"]\n    setup_cost = params[\"setup_cost\"]\n    capacity = params[\"production_capacity\"]\n\n    model.OrderedAmount = pyo.Var(model.months, within=pyo.NonNegativeReals)\n    model.EndingInventory = pyo.Var(model.months, within=pyo.NonNegativeReals)\n    model.BackloggedAmount = pyo.Var(model.months, within=pyo.NonNegativeReals)\n    model.OrderIsPlaced = pyo.Var(model.months, within=pyo.Binary)\n\n    def balance_rule(m, t):\n        prev_inv = 0 if t == 1 else m.EndingInventory[t - 1]\n        prev_back = 0 if t == 1 else m.BackloggedAmount[t - 1]\n        return (m.OrderedAmount[t] + prev_inv + m.BackloggedAmount[t]\n                == demand[t - 1] + m.EndingInventory[t] + prev_back)\n\n    model.balance = pyo.Constraint(model.months, rule=balance_rule)\n    model.final_inventory = pyo.Constraint(expr=model.EndingInventory[5] == 0)\n    model.final_backlog = pyo.Constraint(expr=model.BackloggedAmount[5] == 0)\n\n    def capacity_rule(m, t):\n        return m.OrderedAmount[t] <= capacity * m.OrderIsPlaced[t]\n\n    model.capacity_con = pyo.Constraint(model.months, rule=capacity_rule)\n\n    def objective_rule(m):\n        return sum(\n            prod_cost[t - 1] * m.OrderedAmount[t]\n            + inv_cost[t - 1] * m.EndingInventory[t]\n            + back_cost[t - 1] * m.BackloggedAmount[t]\n            + setup_cost[t - 1] * m.OrderIsPlaced[t]\n            for t in months\n        )\n\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4595,
+ "output_tokens": 4870,
+ "thinking_tokens": 4211
+}

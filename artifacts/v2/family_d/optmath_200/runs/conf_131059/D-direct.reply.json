@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_131059",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    activation_cost = params[\"activation_cost\"]\n    production_cost = params[\"production_cost\"]\n    min_production = params[\"min_production\"]\n    max_production = params[\"max_production\"]\n    demand = params[\"demand\"]\n\n    factories = range(4)\n    months = range(4)\n\n    model = pyo.ConcreteModel()\n\n    model.activate_flag = pyo.Var(factories, months, domain=pyo.Binary)\n    model.produce = pyo.Var(factories, months, domain=pyo.NonNegativeReals)\n\n    def total_cost(mdl):\n        return sum(\n            activation_cost[f] * mdl.activate_flag[f, t]\n            + production_cost[f] * mdl.produce[f, t]\n            for f in factories\n            for t in months\n        )\n\n    model.total_cost = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    def min_prod_limit(mdl, f, t):\n        return mdl.produce[f, t] >= min_production[f] * mdl.activate_flag[f, t]\n\n    model.min_prod_limit = pyo.Constraint(factories, months, rule=min_prod_limit)\n\n    def max_prod_limit(mdl, f, t):\n        return mdl.produce[f, t] <= max_production[f] * mdl.activate_flag[f, t]\n\n    model.max_prod_limit = pyo.Constraint(factories, months, rule=max_prod_limit)\n\n    def meet_demand(mdl, t):\n        return sum(mdl.produce[f, t] for f in factories) >= demand[t]\n\n    model.meet_demand = pyo.Constraint(months, rule=meet_demand)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4362,
+ "output_tokens": 2347,
+ "thinking_tokens": 1841
+}

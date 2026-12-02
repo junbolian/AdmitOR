@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_BM_easy_27",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    route_revenue = params[\"route_revenue\"]\n    airport_capacity = params[\"airport_capacity\"]\n    edges = [\n        (0, 7), (0, 8), (0, 9), (1, 5), (1, 9), (2, 3), (2, 9),\n        (3, 4), (3, 6), (3, 9), (4, 5), (5, 6), (5, 9), (6, 9),\n        (7, 8), (7, 9), (8, 9),\n    ]\n    model = pyo.ConcreteModel()\n    R = range(len(edges))\n    model.x = pyo.Var(R, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(route_revenue[i] * model.x[i] for i in R),\n        sense=pyo.maximize,\n    )\n    for a in range(10):\n        incident = [i for i, e in enumerate(edges) if a in e]\n        model.add_component(\n            f\"cap_{a}\",\n            pyo.Constraint(expr=sum(model.x[i] for i in incident) <= airport_capacity[a]),\n        )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4276,
+ "output_tokens": 2956,
+ "thinking_tokens": 2563
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_250",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit\"]\n    stage_capacity = params[\"stage_capacity\"]\n    min_production = params[\"min_production\"]\n    max_demand = params[\"max_demand\"]\n    raw_time = params[\"stage_time\"]\n    n_prod = 6\n    n_stage = 11\n    if isinstance(raw_time[0], (list, tuple)):\n        time_matrix = raw_time\n    else:\n        time_matrix = [raw_time[s * n_prod:(s + 1) * n_prod] for s in range(n_stage)]\n\n    model = pyo.ConcreteModel()\n    model.products = pyo.RangeSet(0, n_prod - 1)\n    model.stages = pyo.RangeSet(0, n_stage - 1)\n    model.x = pyo.Var(\n        model.products,\n        bounds=lambda m, p: (min_production[p], max_demand[p]),\n        domain=pyo.NonNegativeReals,\n    )\n\n    def obj_rule(m):\n        return sum(profit[p] * m.x[p] for p in m.products)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def cap_rule(m, s):\n        return sum(time_matrix[s][p] * m.x[p] for p in m.products) <= stage_capacity[s]\n\n    model.capacity = pyo.Constraint(model.stages, rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"solve failed\"}\n```",
+ "input_tokens": 5243,
+ "output_tokens": 3125,
+ "thinking_tokens": 2671
+}

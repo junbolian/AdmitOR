@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_72990",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    assets = range(8)\n    model.weights = pyo.Var(assets, bounds=(0, params[\"max_weight\"]))\n    model.portfolio_risk = pyo.Var(within=pyo.NonNegativeReals)\n    model.budget_con = pyo.Constraint(\n        expr=sum(model.weights[i] for i in assets) == params[\"budget\"]\n    )\n    model.return_con = pyo.Constraint(\n        expr=sum(model.weights[i] * params[\"expected_returns\"][i] for i in assets) >= params[\"min_return\"]\n    )\n    # Unit variances and zero covariances (no covariance data supplied)\n    model.risk_con = pyo.Constraint(\n        expr=model.portfolio_risk >= sum(model.weights[i] * model.weights[i] for i in assets)\n    )\n    model.obj = pyo.Objective(expr=model.portfolio_risk, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4317,
+ "output_tokens": 38093,
+ "thinking_tokens": 37767
+}

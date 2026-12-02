@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_Unbalanced_LAP_easy_234",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost = params[\"assignment_cost\"]\n    n = len(cost)\n    model = pyo.ConcreteModel()\n    model.devs = pyo.RangeSet(0, n - 1)\n    model.bugs = pyo.RangeSet(0, n - 1)\n    model.x = pyo.Var(model.devs, model.bugs, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(cost[i][j] * mdl.x[i, j] for i in mdl.devs for j in mdl.bugs)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def dev_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in mdl.bugs) == 1\n\n    model.dev_con = pyo.Constraint(model.devs, rule=dev_rule)\n\n    def bug_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in mdl.devs) == 1\n\n    model.bug_con = pyo.Constraint(model.bugs, rule=bug_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible or failed'}\n```",
+ "input_tokens": 4268,
+ "output_tokens": 3709,
+ "thinking_tokens": 3344
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_CSP_58",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    stock_length = params[\"stock_length\"]\n    segment_lengths = params[\"segment_lengths\"]\n    demands = params[\"demands\"]\n    n_types = len(segment_lengths)\n    max_reels = sum(demands)\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_types - 1)\n    model.R = pyo.RangeSet(0, max_reels - 1)\n    model.y = pyo.Var(model.R, model.I, domain=pyo.NonNegativeIntegers)\n    model.use = pyo.Var(model.R, domain=pyo.Binary)\n\n    def demand_con(mod, i):\n        return sum(mod.y[r, i] for r in mod.R) == demands[i]\n\n    model.demand_con = pyo.Constraint(model.I, rule=demand_con)\n\n    def capacity_con(mod, r):\n        return sum(segment_lengths[i] * mod.y[r, i] for i in mod.I) <= stock_length * mod.use[r]\n\n    model.capacity_con = pyo.Constraint(model.R, rule=capacity_con)\n    model.obj = pyo.Objective(expr=sum(model.use[r] for r in model.R), sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3901,
+ "output_tokens": 7004,
+ "thinking_tokens": 6588
+}

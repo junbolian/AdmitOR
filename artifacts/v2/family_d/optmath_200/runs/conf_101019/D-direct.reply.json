@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_101019",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n = int(params[\"num_cities\"])\n    cities = range(n)\n    arcs = [(i, j) for i in cities for j in cities if i != j]\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(arcs, domain=pyo.Binary)\n    model.u = pyo.Var(cities, domain=pyo.Reals)\n    model.u[0].fix(params[\"u0_fixed\"])\n    for i in cities:\n        if i != 0:\n            model.u[i].setlb(params[\"u_lower_bound\"])\n            model.u[i].setub(params[\"u_upper_bound\"])\n    model.obj = pyo.Objective(\n        expr=sum(params[f\"distance_{i}_{j}\"] * model.x[i, j] for (i, j) in arcs),\n        sense=pyo.minimize,\n    )\n    model.out_degree = pyo.Constraint(\n        cities,\n        rule=lambda m, i: sum(m.x[i, j] for j in cities if j != i) == 1,\n    )\n    model.in_degree = pyo.Constraint(\n        cities,\n        rule=lambda m, j: sum(m.x[i, j] for i in cities if i != j) == 1,\n    )\n    def mtz_rule(m, i, j):\n        if j != 0:\n            return m.u[i] - m.u[j] + n * m.x[i, j] <= n - 1\n        return pyo.Constraint.Skip\n    model.mtz = pyo.Constraint(arcs, rule=mtz_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4751,
+ "output_tokens": 25923,
+ "thinking_tokens": 25436
+}

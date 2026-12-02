@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_37",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost_matrix = params[\"cost_matrix\"]\n    n_assignments = params[\"n_assignments\"]\n    model = pyo.ConcreteModel()\n    peaks = range(4)\n    aminos = range(5)\n    model.x = pyo.Var(peaks, aminos, domain=pyo.Binary)\n\n    def obj_rule(m):\n        return sum(cost_matrix[i][j] * m.x[i, j] for i in peaks for j in aminos)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def peak_rule(m, i):\n        return sum(m.x[i, j] for j in aminos) <= 1\n    model.peak_con = pyo.Constraint(peaks, rule=peak_rule)\n\n    def amino_rule(m, j):\n        return sum(m.x[i, j] for i in peaks) <= 1\n    model.amino_con = pyo.Constraint(aminos, rule=amino_rule)\n\n    def total_rule(m):\n        return sum(m.x[i, j] for i in peaks for j in aminos) == n_assignments\n    model.total_con = pyo.Constraint(rule=total_rule)\n\n    model.restrict1 = pyo.Constraint(expr=model.x[0, 1] + model.x[2, 4] <= 1)\n    model.restrict2 = pyo.Constraint(expr=model.x[1, 1] + model.x[2, 4] <= 1)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'solve failed'}\n```",
+ "input_tokens": 4336,
+ "output_tokens": 2514,
+ "thinking_tokens": 2049
+}

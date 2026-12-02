@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_219",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    costs = params[\"costs\"]\n    total_assignments = params[\"total_assignments\"]\n    peaks = range(4)\n    aminos = range(5)\n\n    def cost_at(i, j):\n        if isinstance(costs, dict):\n            if (i, j) in costs:\n                return float(costs[(i, j)])\n            if i in costs:\n                return float(costs[i][j])\n        try:\n            return float(costs[i][j])\n        except (TypeError, IndexError, KeyError):\n            return float(costs[i * 5 + j])\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(peaks, aminos, within=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(cost_at(i, j) * model.x[i, j] for i in peaks for j in aminos),\n        sense=pyo.minimize,\n    )\n\n    def peak_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in aminos) <= 1\n\n    def amino_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in peaks) <= 1\n\n    model.peak_cap = pyo.Constraint(peaks, rule=peak_rule)\n    model.amino_cap = pyo.Constraint(aminos, rule=amino_rule)\n    model.exact_assignments = pyo.Constraint(\n        expr=sum(model.x[i, j] for i in peaks for j in aminos) == total_assignments\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4561,
+ "output_tokens": 3819,
+ "thinking_tokens": 3351
+}

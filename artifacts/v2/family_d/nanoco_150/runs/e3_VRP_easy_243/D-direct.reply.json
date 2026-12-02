@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_VRP_easy_243",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    coordinates = params[\"coordinates\"]\n    distance_matrix = params[\"distance_matrix\"]\n    num_vehicles = params[\"num_vehicles\"]\n    num_nodes = params[\"num_nodes\"]\n    num_collection_points = params[\"num_collection_points\"]\n\n    model = pyo.ConcreteModel()\n    model.V = pyo.RangeSet(0, num_vehicles - 1)\n    model.N = pyo.RangeSet(0, num_nodes - 1)\n    model.C = pyo.RangeSet(1, num_collection_points)\n\n    model.x = pyo.Var(model.N, model.N, model.V, domain=pyo.Binary)\n    nc = num_collection_points\n    model.u = pyo.Var(model.C, model.V, domain=pyo.NonNegativeReals, bounds=(1, nc))\n\n    def no_loop_rule(m, i, v):\n        return m.x[i, i, v] == 0\n    model.no_loop = pyo.Constraint(model.N, model.V, rule=no_loop_rule)\n\n    def visit_once_rule(m, i):\n        return sum(m.x[j, i, v] for j in m.N for v in m.V) == 1\n    model.visit_once = pyo.Constraint(model.C, rule=visit_once_rule)\n\n    def flow_rule(m, i, v):\n        return (sum(m.x[j, i, v] for j in m.N) ==\n                sum(m.x[i, j, v] for j in m.N))\n    model.flow_balance = pyo.Constraint(model.C, model.V, rule=flow_rule)\n\n    def depart_rule(m, v):\n        return sum(m.x[0, j, v] for j in m.C) <= 1\n    model.depart = pyo.Constraint(model.V, rule=depart_rule)\n\n    def return_rule(m, v):\n        return (sum(m.x[i, 0, v] for i in m.C) ==\n                sum(m.x[0, j, v] for j in m.C))\n    model.return_to_depot = pyo.Constraint(model.V, rule=return_rule)\n\n    def mtz_rule(m, i, j, v):\n        if i == j:\n            return pyo.Constraint.Skip\n        return m.u[i, v] - m.u[j, v] + nc * m.x[i, j, v] <= nc - 1\n    model.mtz = pyo.Constraint(model.C, model.C, model.V, rule=mtz_rule)\n\n    def objective_rule(m):\n        return sum(distance_matrix[i][j] * m.x[i, j, v]\n                   for i in m.N for j in m.N for v in m.V)\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4582,
+ "output_tokens": 8016,
+ "thinking_tokens": 7192
+}

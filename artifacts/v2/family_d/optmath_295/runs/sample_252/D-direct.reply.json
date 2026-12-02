@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_252",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    peak_count = params[\"peak_count\"]\n    amino_acid_count = params[\"amino_acid_count\"]\n    required_assignments = params[\"required_assignments\"]\n    cost_matrix = params[\"cost_matrix\"]\n    noe_pairs = params[\"noe_pairs\"]\n\n    model = pyo.ConcreteModel()\n    model.P = pyo.RangeSet(0, peak_count - 1)\n    model.A = pyo.RangeSet(0, amino_acid_count - 1)\n    model.x = pyo.Var(model.P, model.A, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(cost_matrix[p][a] * mdl.x[p, a] for p in mdl.P for a in mdl.A)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def peak_rule(mdl, p):\n        return sum(mdl.x[p, a] for a in mdl.A) <= 1\n    model.peak_limit = pyo.Constraint(model.P, rule=peak_rule)\n\n    def amino_rule(mdl, a):\n        return sum(mdl.x[p, a] for p in mdl.P) <= 1\n    model.amino_limit = pyo.Constraint(model.A, rule=amino_rule)\n\n    def total_rule(mdl):\n        return sum(mdl.x[p, a] for p in mdl.P for a in mdl.A) == required_assignments\n    model.total_assign = pyo.Constraint(rule=total_rule)\n\n    n_noe = len(noe_pairs)\n\n    def noe_rule(mdl, k):\n        pa, aa, pb, ab = noe_pairs[k]\n        return mdl.x[pa, aa] + mdl.x[pb, ab] <= 1\n    model.noe_limit = pyo.Constraint(range(n_noe), rule=noe_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except (ValueError, TypeError):\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4008,
+ "output_tokens": 3283,
+ "thinking_tokens": 2717
+}

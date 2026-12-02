@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_199",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    net_supply = params[\"net_supply\"]\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n    n = len(net_supply)\n    cities = range(n)\n    arcs = [(i, j) for i in cities for j in cities if i != j]\n    model = pyo.ConcreteModel()\n    model.arcs = pyo.Set(initialize=arcs, dimen=2)\n    model.x = pyo.Var(model.arcs, within=pyo.NonNegativeReals)\n\n    def capacity_rule(m, i, j):\n        return m.x[i, j] <= capacity[i][j]\n    model.capacity_limit = pyo.Constraint(model.arcs, rule=capacity_rule)\n\n    def flow_balance(m, k):\n        inflow = pyo.quicksum(m.x[i, k] for i in cities if i != k)\n        outflow = pyo.quicksum(m.x[k, j] for j in cities if j != k)\n        return inflow - outflow == -net_supply[k]\n    model.balance = pyo.Constraint(cities, rule=flow_balance)\n\n    model.total_cost = pyo.Objective(\n        expr=pyo.quicksum(cost[i][j] * model.x[i, j] for i, j in arcs),\n        sense=pyo.minimize\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5401,
+ "output_tokens": 7118,
+ "thinking_tokens": 6698
+}

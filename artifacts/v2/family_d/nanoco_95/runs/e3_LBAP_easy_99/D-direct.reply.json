@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_LBAP_easy_99",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    duration_matrix = params[\"duration_matrix\"]\n    n_analysts = len(duration_matrix)\n    n_incidents = len(duration_matrix[0]) if n_analysts > 0 else 0\n\n    model = pyo.ConcreteModel()\n    model.analysts = pyo.RangeSet(0, n_analysts - 1)\n    model.incidents = pyo.RangeSet(0, n_incidents - 1)\n    model.assign = pyo.Var(model.analysts, model.incidents, domain=pyo.Binary)\n    model.max_duration = pyo.Var(domain=pyo.NonNegativeReals)\n\n    def one_per_analyst(mod, i):\n        return sum(mod.assign[i, j] for j in mod.incidents) == 1\n    model.analyst_cover = pyo.Constraint(model.analysts, rule=one_per_analyst)\n\n    def one_per_incident(mod, j):\n        return sum(mod.assign[i, j] for i in mod.analysts) == 1\n    model.incident_cover = pyo.Constraint(model.incidents, rule=one_per_incident)\n\n    def bound_max(mod, i, j):\n        return mod.max_duration >= duration_matrix[i][j] * mod.assign[i, j]\n    model.max_bounds = pyo.Constraint(model.analysts, model.incidents, rule=bound_max)\n\n    model.obj = pyo.Objective(expr=model.max_duration, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4172,
+ "output_tokens": 3656,
+ "thinking_tokens": 3196
+}

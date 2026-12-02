@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_83",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    populations = params[\"populations\"]\n    tower_costs = params[\"tower_costs\"]\n    budget = params[\"budget\"]\n\n    model = pyo.ConcreteModel()\n\n    areas = range(24)\n    towers = range(18)\n\n    coverage = [\n        [1, 2, 8, 14, 15, 17],\n        [0, 3, 6, 7, 8, 9, 12],\n        [0, 1, 4, 5, 7, 10, 11, 12, 16],\n        [1, 2, 3, 5, 9, 12, 13, 15, 17],\n        [1, 2, 3, 7, 8, 10, 11, 16],\n        [1, 4, 5, 6, 8, 11, 12, 14, 16],\n        [0, 2, 3, 4, 5, 7, 10, 11, 13, 14, 16],\n        [1, 2, 4, 5, 7, 10, 11, 13, 14, 16, 17],\n        [2, 3, 10, 13, 14, 16],\n        [2, 3, 4, 5, 6, 7, 8, 10, 11, 14, 15, 17],\n        [0, 1, 5, 12, 16, 17],\n        [2, 3, 5, 6, 7, 10, 11, 13, 14, 15, 16, 17],\n        [0, 1, 2, 7, 9, 10, 12, 14, 15, 17],\n        [0, 1, 2, 3, 6, 10, 11, 14, 15, 16],\n        [0, 2, 4, 7, 8, 10, 11, 14, 15, 16],\n        [0, 1, 4, 5, 7, 10, 13, 15, 16, 17],\n        [0, 3, 4, 8, 10, 12, 13, 14, 15],\n        [3, 4, 5, 6, 8, 10, 12, 14],\n        [7, 8, 9, 15],\n        [0, 3, 6, 7, 8, 9, 13, 15, 17],\n        [2, 4, 7, 8, 11, 12, 13, 14, 15, 16],\n        [1, 5, 8, 10, 11, 12],\n        [1, 2, 4, 6, 8, 12, 14, 16],\n        [0, 1, 2, 5, 6, 10, 12, 13, 15, 16, 17],\n    ]\n\n    model.built = pyo.Var(towers, domain=pyo.Binary)\n    model.covered = pyo.Var(areas, domain=pyo.Binary)\n\n    def cover_rule(m, i):\n        return m.covered[i] <= sum(m.built[t] for t in coverage[i])\n\n    model.cover_con = pyo.Constraint(areas, rule=cover_rule)\n\n    def budget_rule(m):\n        return sum(tower_costs[t] * m.built[t] for t in towers) <= budget\n\n    model.budget_con = pyo.Constraint(rule=budget_rule)\n\n    def obj_rule(m):\n        return sum(populations[i] * m.covered[i] for i in areas)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 5337,
+ "output_tokens": 3771,
+ "thinking_tokens": 2734
+}

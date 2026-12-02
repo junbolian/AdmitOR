@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MultiCF_easy_169",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    arc_capacity = params[\"arc_capacity\"]\n    arc_cost = params[\"arc_cost\"]\n    dem = {1: params[\"commodity1_demand\"], 2: params[\"commodity2_demand\"]}\n    src = {1: 1, 2: 7}\n    snk = {1: 4, 2: 9}\n    arcs = [\n        (0, 1), (1, 0), (0, 4), (4, 0),\n        (1, 2), (2, 1), (1, 3), (3, 1),\n        (1, 5), (5, 1), (1, 6), (6, 1),\n        (2, 3), (3, 2), (3, 4), (4, 3),\n        (4, 5), (5, 4), (5, 6), (6, 5),\n        (5, 9), (9, 5), (6, 7), (7, 6),\n        (7, 8), (8, 7), (7, 9), (9, 7),\n        (8, 9), (9, 8),\n    ]\n    model = pyo.ConcreteModel()\n    model.A = pyo.RangeSet(0, len(arcs) - 1)\n    model.K = pyo.Set(initialize=[1, 2])\n    model.N = pyo.RangeSet(0, 9)\n    model.flow = pyo.Var(model.K, model.A, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mdl):\n        return sum(arc_cost[a] * mdl.flow[k, a] for k in mdl.K for a in mdl.A)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cap_rule(mdl, a):\n        return sum(mdl.flow[k, a] for k in mdl.K) <= arc_capacity[a]\n    model.capacity = pyo.Constraint(model.A, rule=cap_rule)\n\n    def bal_rule(mdl, k, n):\n        outflow = sum(mdl.flow[k, a] for a in mdl.A if arcs[a][0] == n)\n        inflow = sum(mdl.flow[k, a] for a in mdl.A if arcs[a][1] == n)\n        net = outflow - inflow\n        if n == src[k]:\n            return net == dem[k]\n        elif n == snk[k]:\n            return net == -dem[k]\n        else:\n            return net == 0\n    model.balance = pyo.Constraint(model.K, model.N, rule=bal_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5034,
+ "output_tokens": 5033,
+ "thinking_tokens": 4289
+}

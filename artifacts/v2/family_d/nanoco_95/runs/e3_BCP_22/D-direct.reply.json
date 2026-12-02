@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_BCP_22",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    num_nodes = params[\"num_nodes\"]\n    d01 = params[\"safety_buffer_0_1\"]\n    d07 = params[\"safety_buffer_0_7\"]\n    d14 = params[\"safety_buffer_1_4\"]\n    d17 = params[\"safety_buffer_1_7\"]\n    d45 = params[\"safety_buffer_4_5\"]\n    md = max(d01, d07, d14, d17, d45, 0)\n    BIG = num_nodes * md + 1\n    edges = [(0, 1, d01), (0, 7, d07), (1, 4, d14), (1, 7, d17), (4, 5, d45)]\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, num_nodes - 1)\n    model.x = pyo.Var(model.I, domain=pyo.NonNegativeIntegers)\n    model.max_slot = pyo.Var(domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(range(len(edges)), domain=pyo.Binary)\n\n    def ub_rule(mod, i):\n        return mod.x[i] <= mod.max_slot\n    model.ub = pyo.Constraint(model.I, rule=ub_rule)\n\n    model.sep_fwd = pyo.ConstraintList()\n    model.sep_bwd = pyo.ConstraintList()\n    for k, (u, v, d) in enumerate(edges):\n        model.sep_fwd.add(model.x[u] >= model.x[v] + d - BIG * (1 - model.y[k]))\n        model.sep_bwd.add(model.x[v] >= model.x[u] + d - BIG * model.y[k])\n\n    model.obj = pyo.Objective(expr=model.max_slot, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4178,
+ "output_tokens": 14584,
+ "thinking_tokens": 14032
+}

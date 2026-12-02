@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_59835",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply_demand = params[\"supply_demand\"]\n    cost_flat = params[\"cost_matrix\"]\n    cap_flat = params[\"capacity_matrix\"]\n    n = 6\n    cities = range(n)\n    arcs = []\n    cost = {}\n    capacity = {}\n    k = 0\n    for i in cities:\n        for j in cities:\n            if i != j:\n                arcs.append((i, j))\n                cost[(i, j)] = cost_flat[k]\n                capacity[(i, j)] = cap_flat[k]\n                k += 1\n    model = pyo.ConcreteModel()\n    model.arcs = pyo.Set(initialize=arcs, dimen=2)\n    model.flow = pyo.Var(model.arcs, domain=pyo.NonNegativeReals)\n    def cap_rule(mdl, i, j):\n        return mdl.flow[i, j] <= capacity[(i, j)]\n    model.capacity_limit = pyo.Constraint(model.arcs, rule=cap_rule)\n    def balance_rule(mdl, i):\n        outflow = sum(mdl.flow[i, j] for j in cities if j != i)\n        inflow = sum(mdl.flow[j, i] for j in cities if j != i)\n        return outflow - inflow == supply_demand[i]\n    model.balance = pyo.Constraint(cities, rule=balance_rule)\n    model.objective = pyo.Objective(\n        expr=sum(cost[(i, j)] * model.flow[i, j] for (i, j) in arcs),\n        sense=pyo.minimize,\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4919,
+ "output_tokens": 2590,
+ "thinking_tokens": 2119
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_SP_easy_202",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacities = params[\"capacities\"]\n    costs = params[\"costs\"]\n    supplies = params[\"supplies\"]\n    coordinates = params[\"coordinates\"]\n    arc_list = [\n        (0, 1), (0, 2), (0, 6), (0, 8),\n        (1, 2),\n        (2, 3), (2, 7),\n        (3, 4),\n        (4, 5), (4, 7), (4, 8),\n        (5, 6), (5, 9),\n        (6, 7), (6, 8),\n        (7, 8),\n        (8, 9)\n    ]\n    model = pyo.ConcreteModel()\n    model.arcs = pyo.Set(initialize=arc_list, dimen=2)\n    cap = {arc_list[k]: capacities[k] for k in range(len(arc_list))}\n    cost = {arc_list[k]: costs[k] for k in range(len(arc_list))}\n    def flow_bounds(m, i, j):\n        return (0, cap[(i, j)])\n    model.flow = pyo.Var(model.arcs, bounds=flow_bounds)\n    def total_cost_rule(m):\n        return sum(cost[(i, j)] * m.flow[i, j] for (i, j) in m.arcs)\n    model.total_cost = pyo.Objective(rule=total_cost_rule, sense=pyo.minimize)\n    def balance_rule(m, n):\n        outflow = sum(m.flow[i, j] for (i, j) in m.arcs if i == n)\n        inflow = sum(m.flow[i, j] for (i, j) in m.arcs if j == n)\n        return outflow - inflow == supplies[n]\n    model.balance = pyo.Constraint(range(10), rule=balance_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4412,
+ "output_tokens": 4783,
+ "thinking_tokens": 4228
+}

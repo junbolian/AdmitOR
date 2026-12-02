@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_289",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    assignment_cost = params[\"assignment_cost\"]\n    num_assignments_required = params[\"num_assignments_required\"]\n    num_peaks = params[\"num_peaks\"]\n    num_amino_acids = params[\"num_amino_acids\"]\n\n    model = pyo.ConcreteModel()\n    model.peaks = pyo.RangeSet(0, num_peaks - 1)\n    model.aminos = pyo.RangeSet(0, num_amino_acids - 1)\n    model.assign = pyo.Var(model.peaks, model.aminos, domain=pyo.Binary)\n\n    def objective_rule(mdl):\n        return sum(assignment_cost[p][a] * mdl.assign[p, a] for p in mdl.peaks for a in mdl.aminos)\n    model.total_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def one_peak_rule(mdl, p):\n        return sum(mdl.assign[p, a] for a in mdl.aminos) <= 1\n    model.one_per_peak = pyo.Constraint(model.peaks, rule=one_peak_rule)\n\n    def one_amino_rule(mdl, a):\n        return sum(mdl.assign[p, a] for p in mdl.peaks) <= 1\n    model.one_per_amino = pyo.Constraint(model.aminos, rule=one_amino_rule)\n\n    def exact_num_rule(mdl):\n        return sum(mdl.assign[p, a] for p in mdl.peaks for a in mdl.aminos) == num_assignments_required\n    model.exact_assignments = pyo.Constraint(rule=exact_num_rule)\n\n    model.noe_p0a0_p3a3 = pyo.Constraint(expr=model.assign[0, 0] + model.assign[3, 3] <= 1)\n    model.noe_p0a0_p3a4 = pyo.Constraint(expr=model.assign[0, 0] + model.assign[3, 4] <= 1)\n    model.noe_p0a1_p3a3 = pyo.Constraint(expr=model.assign[0, 1] + model.assign[3, 3] <= 1)\n    model.noe_p0a1_p3a4 = pyo.Constraint(expr=model.assign[0, 1] + model.assign[3, 4] <= 1)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4330,
+ "output_tokens": 11104,
+ "thinking_tokens": 10442
+}

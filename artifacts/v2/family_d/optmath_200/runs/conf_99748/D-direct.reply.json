@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_99748",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    nodes = [0, 1, 2, 3, 4]\n    pairs = [(i, j) for i in nodes for j in nodes if i != j]\n\n    model.x = pyo.Var(nodes, domain=pyo.Binary)\n    model.y = pyo.Var(pairs, bounds=(0, 1))\n\n    model.exactly_two = pyo.Constraint(expr=sum(model.x[i] for i in nodes) == 2)\n\n    model.con_y_le_xi = pyo.ConstraintList()\n    model.con_y_le_xj = pyo.ConstraintList()\n    model.con_y_ge_sum = pyo.ConstraintList()\n    for i, j in pairs:\n        model.con_y_le_xi.add(model.y[i, j] <= model.x[i])\n        model.con_y_le_xj.add(model.y[i, j] <= model.x[j])\n        model.con_y_ge_sum.add(model.y[i, j] >= model.x[i] + model.x[j] - 1)\n\n    obj_expr = sum(\n        params[f\"interaction_score_{i}_{j}\"] * model.y[i, j] for i, j in pairs\n    )\n    model.obj = pyo.Objective(expr=obj_expr, sense=pyo.maximize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4914,
+ "output_tokens": 11348,
+ "thinking_tokens": 10914
+}

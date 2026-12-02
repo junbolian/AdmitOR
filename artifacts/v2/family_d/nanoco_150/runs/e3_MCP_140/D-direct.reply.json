@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MCP_140",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    durations = params[\"durations\"]\n    pairs = params[\"conflict_pairs\"]\n    N = 8\n    model = pyo.ConcreteModel()\n    model.start = pyo.Var(range(N), domain=pyo.NonNegativeReals)\n    model.makespan = pyo.Var(domain=pyo.NonNegativeReals)\n    model.objective = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n    model.fit = pyo.Constraint(range(N), rule=lambda m, i: m.start[i] + durations[i] <= m.makespan)\n    M = sum(durations)\n    K = len(pairs)\n    model.before = pyo.Var(range(K), domain=pyo.Binary)\n    def c1(m, k):\n        i, j = pairs[k]\n        return m.start[i] + durations[i] <= m.start[j] + M * (1 - m.before[k])\n    def c2(m, k):\n        i, j = pairs[k]\n        return m.start[j] + durations[j] <= m.start[i] + M * m.before[k]\n    model.prec1 = pyo.Constraint(range(K), rule=c1)\n    model.prec2 = pyo.Constraint(range(K), rule=c2)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3963,
+ "output_tokens": 14311,
+ "thinking_tokens": 13903
+}

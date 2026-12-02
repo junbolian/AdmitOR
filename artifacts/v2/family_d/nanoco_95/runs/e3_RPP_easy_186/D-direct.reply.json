@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_RPP_easy_186",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    D = [list(row) for row in params[\"distance_matrix\"]]\n    D[2][4] = params[\"asymmetric_pair_2_4\"]\n    D[4][2] = params[\"asymmetric_pair_4_2\"]\n    req_edges = [tuple(edge) for edge in params[\"required_edge_set\"]]\n    non_req_edges = [tuple(edge) for edge in params[\"non_required_edge_set\"]]\n    num_graph_edges = params[\"num_graph_edges\"]\n    num_required_edges = params[\"num_required_edges\"]\n    required_edge_ratio = params[\"required_edge_ratio\"]\n    model = pyo.ConcreteModel()\n    model.ARCS = pyo.Set(initialize=[(i, j) for i in range(9) for j in range(9) if i != j], dimen=2)\n    model.x = pyo.Var(model.ARCS, domain=pyo.NonNegativeIntegers)\n    model.REQ = pyo.Set(initialize=req_edges, dimen=2)\n    def obj_rule(mdl):\n        return sum(D[i][j] * mdl.x[i, j] for i, j in mdl.ARCS)\n    model.min_cost = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n    def balance_rule(mdl, k):\n        outflow = sum(mdl.x[k, j] for j in range(9) if j != k)\n        inflow = sum(mdl.x[i, k] for i in range(9) if i != k)\n        return outflow == inflow\n    model.flow_balance = pyo.Constraint(range(9), rule=balance_rule)\n    def cover_rule(mdl, u, v):\n        return mdl.x[u, v] + mdl.x[v, u] >= 1\n    model.service_cover = pyo.Constraint(model.REQ, rule=cover_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.min_cost))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4779,
+ "output_tokens": 14730,
+ "thinking_tokens": 14165
+}

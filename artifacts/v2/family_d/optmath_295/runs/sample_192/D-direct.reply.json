@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_192",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    early_penalty = params[\"early_penalty\"]\n    late_penalty = params[\"late_penalty\"]\n    earliest_landing = params[\"earliest_landing\"]\n    latest_landing = params[\"latest_landing\"]\n    target_landing = params[\"target_landing\"]\n    separation = params[\"separation_i_before_j\"]\n\n    aircraft = [0, 1, 2, 3]\n    model = pyo.ConcreteModel()\n    model.I = pyo.Set(initialize=aircraft)\n\n    def time_bounds(mod, i):\n        return (earliest_landing[i], latest_landing[i])\n    model.land_time = pyo.Var(model.I, bounds=time_bounds)\n\n    model.earliness = pyo.Var(model.I, domain=pyo.NonNegativeReals)\n    model.lateness = pyo.Var(model.I, domain=pyo.NonNegativeReals)\n\n    pair_list = [(i, j) for i in aircraft for j in aircraft if i < j]\n    model.pairs = pyo.Set(initialize=pair_list, dimen=2)\n    model.precedes = pyo.Var(model.pairs, domain=pyo.Binary)\n\n    M = 0.0\n    for i in aircraft:\n        for j in aircraft:\n            if i != j:\n                candidate = latest_landing[i] - earliest_landing[j] + separation[i][j]\n                if candidate > M:\n                    M = candidate\n    M = M + 1.0\n\n    def early_rule(mod, i):\n        return mod.earliness[i] >= target_landing[i] - mod.land_time[i]\n    model.early_constr = pyo.Constraint(model.I, rule=early_rule)\n\n    def late_rule(mod, i):\n        return mod.lateness[i] >= mod.land_time[i] - target_landing[i]\n    model.late_constr = pyo.Constraint(model.I, rule=late_rule)\n\n    def sep_before_rule(mod, i, j):\n        return mod.land_time[j] >= mod.land_time[i] + separation[i][j] - M * (1 - mod.precedes[i, j])\n    model.sep_ij = pyo.Constraint(model.pairs, rule=sep_before_rule)\n\n    def sep_after_rule(mod, i, j):\n        return mod.land_time[i] >= mod.land_time[j] + separation[j][i] - M * mod.precedes[i, j]\n    model.sep_ji = pyo.Constraint(model.pairs, rule=sep_after_rule)\n\n    def objective_rule(mod):\n        return sum(early_penalty[i] * mod.earliness[i] + late_penalty[i] * mod.lateness[i] for i in mod.I)\n    model.total_penalty = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_penalty))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4401,
+ "output_tokens": 8316,
+ "thinking_tokens": 7515
+}

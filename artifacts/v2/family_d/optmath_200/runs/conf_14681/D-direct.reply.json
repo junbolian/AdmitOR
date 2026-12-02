@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_14681",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit\"]\n    stage_capacity = params[\"stage_capacity\"]\n    time_coeff = params[\"time_coeff\"]\n    min_production = params[\"min_production\"]\n    market_demand = params[\"market_demand\"]\n\n    model = pyo.ConcreteModel()\n    products = range(6)\n    stages = range(11)\n\n    model.qty = pyo.Var(products, domain=pyo.NonNegativeReals)\n\n    model.obj = pyo.Objective(\n        expr=sum(profit[p] * model.qty[p] for p in products),\n        sense=pyo.maximize,\n    )\n\n    def stage_limit(m, s):\n        return sum(time_coeff[s][p] * m.qty[p] for p in products) <= stage_capacity[s]\n\n    model.stage_limit = pyo.Constraint(stages, rule=stage_limit)\n\n    def lower_bound(m, p):\n        return m.qty[p] >= min_production[p]\n\n    model.lower_bound = pyo.Constraint(products, rule=lower_bound)\n\n    def upper_bound(m, p):\n        return m.qty[p] <= market_demand[p]\n\n    model.upper_bound = pyo.Constraint(products, rule=upper_bound)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 5362,
+ "output_tokens": 1810,
+ "thinking_tokens": 1412
+}

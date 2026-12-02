@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_UFLP_227",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_setup_cost = params[\"fixed_setup_cost\"]\n    latency_matrix = params[\"latency_matrix\"]\n    user_coordinates = params[\"user_coordinates\"]\n    location_coordinates = params[\"location_coordinates\"]\n    num_end_users = params[\"num_end_users\"]\n    num_locations = params[\"num_locations\"]\n\n    model = pyo.ConcreteModel()\n    model.users = pyo.RangeSet(0, num_end_users - 1)\n    model.locations = pyo.RangeSet(0, num_locations - 1)\n\n    model.y = pyo.Var(model.locations, domain=pyo.Binary)\n    model.x = pyo.Var(model.users, model.locations, domain=pyo.Binary)\n\n    def total_cost(m):\n        setup = sum(fixed_setup_cost[j] * m.y[j] for j in m.locations)\n        lat = sum(latency_matrix[i][j] * m.x[i, j] for i in m.users for j in m.locations)\n        return setup + lat\n\n    model.objective = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    def serve_once(m, i):\n        return sum(m.x[i, j] for j in m.locations) == 1\n\n    model.serve = pyo.Constraint(model.users, rule=serve_once)\n\n    def link_open(m, i, j):\n        return m.x[i, j] <= m.y[j]\n\n    model.link = pyo.Constraint(model.users, model.locations, rule=link_open)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4843,
+ "output_tokens": 4322,
+ "thinking_tokens": 3838
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_41",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit_per_unit_sold\"]\n    hold_cost = params[\"inventory_holding_cost\"]\n    hours = params[\"machine_hours_per_unit\"]\n    cap = params[\"machine_capacity_per_period\"]\n    inv_cap = params[\"inventory_capacity_per_product\"]\n    sales_lim = params[\"sales_limit\"]\n    target = params[\"target_final_inventory\"]\n\n    products = range(3)\n    periods = range(4)\n    machines = range(3)\n\n    model = pyo.ConcreteModel()\n\n    model.prod = pyo.Var(products, periods, domain=pyo.NonNegativeReals)\n    model.inv = pyo.Var(products, periods, domain=pyo.NonNegativeReals)\n    model.sales = pyo.Var(products, periods, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mdl):\n        sales_profit = sum(profit[p] * mdl.sales[p, t] for p in products for t in periods)\n        holding = hold_cost * sum(mdl.inv[p, t] for p in products for t in periods)\n        return sales_profit - holding\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def init_balance_rule(mdl, p):\n        return mdl.prod[p, 0] == mdl.sales[p, 0] + mdl.inv[p, 0]\n\n    model.init_balance = pyo.Constraint(products, rule=init_balance_rule)\n\n    def balance_rule(mdl, p, t):\n        return mdl.inv[p, t - 1] + mdl.prod[p, t] == mdl.sales[p, t] + mdl.inv[p, t]\n\n    model.balance = pyo.Constraint(products, range(1, 4), rule=balance_rule)\n\n    def machine_rule(mdl, mach, t):\n        return sum(hours[mach][p] * mdl.prod[p, t] for p in products) <= cap[mach]\n\n    model.machine_cap = pyo.Constraint(machines, periods, rule=machine_rule)\n\n    def inv_cap_rule(mdl, p, t):\n        return mdl.inv[p, t] <= inv_cap[p]\n\n    model.inv_cap_con = pyo.Constraint(products, periods, rule=inv_cap_rule)\n\n    def sales_lim_rule(mdl, p, t):\n        return mdl.sales[p, t] <= sales_lim[p][t]\n\n    model.sales_lim_con = pyo.Constraint(products, periods, rule=sales_lim_rule)\n\n    def final_inv_rule(mdl, p):\n        return mdl.inv[p, 3] == target[p]\n\n    model.final_inv = pyo.Constraint(products, rule=final_inv_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4866,
+ "output_tokens": 5652,
+ "thinking_tokens": 4882
+}

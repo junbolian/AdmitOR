@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_284",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    participants = range(5)\n    cars = range(4)\n    preferences = params[\"preferences\"]\n    model.assign = pyo.Var(participants, cars, domain=pyo.Binary)\n    model.max_assign = pyo.Objective(\n        expr=sum(model.assign[p, c] for p in participants for c in cars),\n        sense=pyo.maximize,\n    )\n    model.pref = pyo.ConstraintList()\n    for p in participants:\n        for c in cars:\n            model.pref.add(model.assign[p, c] <= preferences[p][c])\n    model.one_car = pyo.ConstraintList()\n    for p in participants:\n        model.one_car.add(sum(model.assign[p, c] for c in cars) <= 1)\n    model.one_part = pyo.ConstraintList()\n    for c in cars:\n        model.one_part.add(sum(model.assign[p, c] for p in participants) <= 1)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.max_assign))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3850,
+ "output_tokens": 6227,
+ "thinking_tokens": 5894
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_LCP_102",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n_zones = params[\"num_warehouse_zones\"]\n    n_pairs = params[\"num_incompatibility_pairs\"]\n    pairs = params[\"incompatibility_pairs\"]\n    allowed = [params[f\"zone_{z}_allowed_types\"] for z in range(n_zones)]\n    all_types = sorted({t for zone_types in allowed for t in zone_types})\n\n    model = pyo.ConcreteModel()\n    model.Z = pyo.RangeSet(0, n_zones - 1)\n    model.T = pyo.Set(initialize=all_types)\n    model.x = pyo.Var(model.Z, model.T, domain=pyo.Binary)\n    model.max_type = pyo.Var(domain=pyo.Reals)\n\n    def disallowed_rule(m, z, t):\n        if t not in allowed[z]:\n            return m.x[z, t] == 0\n        return pyo.Constraint.Skip\n    model.disallowed = pyo.Constraint(model.Z, model.T, rule=disallowed_rule)\n\n    def assign_rule(m, z):\n        return sum(m.x[z, t] for t in m.T) == 1\n    model.assign = pyo.Constraint(model.Z, rule=assign_rule)\n\n    def conflict_rule(m, p, t):\n        i = pairs[p][0]\n        j = pairs[p][1]\n        return m.x[i, t] + m.x[j, t] <= 1\n    model.conflict = pyo.Constraint(range(n_pairs), model.T, rule=conflict_rule)\n\n    def max_rule(m, z, t):\n        return m.max_type >= t * m.x[z, t]\n    model.max_bound = pyo.Constraint(model.Z, model.T, rule=max_rule)\n\n    model.obj = pyo.Objective(expr=model.max_type, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4436,
+ "output_tokens": 5704,
+ "thinking_tokens": 5141
+}

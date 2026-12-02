@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_158495",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n\n    n_origins = len(supply)\n    n_destinations = len(demand)\n    n_products = len(supply[0])\n    origins = range(n_origins)\n    destinations = range(n_destinations)\n    products = range(n_products)\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(origins, destinations, products, domain=pyo.NonNegativeReals)\n\n    def objective_rule(mdl):\n        return sum(\n            cost[o][d][p] * mdl.x[o, d, p]\n            for o in origins\n            for d in destinations\n            for p in products\n        )\n\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def supply_rule(mdl, o, p):\n        return sum(mdl.x[o, d, p] for d in destinations) == supply[o][p]\n\n    model.supply_con = pyo.Constraint(origins, products, rule=supply_rule)\n\n    def demand_rule(mdl, d, p):\n        return sum(mdl.x[o, d, p] for o in origins) == demand[d][p]\n\n    model.demand_con = pyo.Constraint(destinations, products, rule=demand_rule)\n\n    def capacity_rule(mdl, o, d):\n        return sum(mdl.x[o, d, p] for p in products) <= capacity[o][d]\n\n    model.capacity_con = pyo.Constraint(origins, destinations, rule=capacity_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5135,
+ "output_tokens": 2306,
+ "thinking_tokens": 1815
+}

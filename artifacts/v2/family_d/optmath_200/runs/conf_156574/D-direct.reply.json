@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_156574",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    expected_return = params[\"expected_return\"]\n    portfolio_return_min = params[\"portfolio_return_min\"]\n    weight_sum_target = params[\"weight_sum_target\"]\n    weight_upper_bound = params[\"weight_upper_bound\"]\n    weight_lower_bound = params[\"weight_lower_bound\"]\n    n = 10\n    var = 0.05\n    cov = 0.01\n    covariance = [[var if i == j else cov for j in range(n)] for i in range(n)]\n    model = pyo.ConcreteModel()\n    model.assets = pyo.RangeSet(0, n - 1)\n    model.weight = pyo.Var(model.assets, bounds=(weight_lower_bound, weight_upper_bound))\n    def portfolio_variance(mdl):\n        return sum(mdl.weight[i] * sum(covariance[i][j] * mdl.weight[j] for j in mdl.assets) for i in mdl.assets)\n    model.obj = pyo.Objective(rule=portfolio_variance, sense=pyo.minimize)\n    def min_return_constraint(mdl):\n        return sum(mdl.weight[i] * expected_return[i] for i in mdl.assets) >= portfolio_return_min\n    model.min_return = pyo.Constraint(rule=min_return_constraint)\n    def full_investment(mdl):\n        return sum(mdl.weight[i] for i in mdl.assets) == weight_sum_target\n    model.full_invest = pyo.Constraint(rule=full_investment)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4023,
+ "output_tokens": 20654,
+ "thinking_tokens": 20190
+}

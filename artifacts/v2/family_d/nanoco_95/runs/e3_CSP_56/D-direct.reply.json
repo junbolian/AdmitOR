@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_CSP_56",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\nimport itertools\n\ndef solve(params):\n    segment_lengths = params[\"segment_lengths\"]\n    segment_demands = params[\"segment_demands\"]\n    standard_rebar_length = params[\"standard_rebar_length\"]\n    n_types = 3\n    lengths = [float(segment_lengths[i]) for i in range(n_types)]\n    demands = [segment_demands[i] for i in range(n_types)]\n    S = float(standard_rebar_length)\n    max_counts = []\n    for i in range(n_types):\n        if lengths[i] > 0:\n            max_counts.append(int(S // lengths[i]))\n        else:\n            max_counts.append(0)\n    patterns = []\n    ranges = [range(mc + 1) for mc in max_counts]\n    for counts in itertools.product(*ranges):\n        total_len = sum(counts[j] * lengths[j] for j in range(n_types))\n        if total_len <= S + 1e-6 and sum(counts) > 0:\n            patterns.append(counts)\n    model = pyo.ConcreteModel()\n    model.pat_ids = pyo.Set(initialize=range(len(patterns)))\n    model.x = pyo.Var(model.pat_ids, domain=pyo.NonNegativeIntegers)\n    def demand_rule(mod, i):\n        return pyo.quicksum(patterns[p][i] * mod.x[p] for p in mod.pat_ids) == demands[i]\n    model.demand_const = pyo.Constraint(range(n_types), rule=demand_rule)\n    model.obj = pyo.Objective(expr=pyo.quicksum(model.x[p] for p in model.pat_ids), sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4004,
+ "output_tokens": 9061,
+ "thinking_tokens": 8542
+}

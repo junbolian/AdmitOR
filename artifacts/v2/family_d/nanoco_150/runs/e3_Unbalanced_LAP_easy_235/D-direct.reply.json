@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_Unbalanced_LAP_easy_235",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost_matrix = params[\"cost_matrix\"]\n    num_doctors = params[\"num_doctors\"]\n    num_patients = params[\"num_patients\"]\n\n    model = pyo.ConcreteModel()\n    model.doctors = pyo.RangeSet(0, num_doctors - 1)\n    model.patients = pyo.RangeSet(0, num_patients - 1)\n    model.x = pyo.Var(model.doctors, model.patients, within=pyo.Binary)\n\n    def obj_rule(m):\n        return sum(cost_matrix[i][j] * m.x[i, j] for i in m.doctors for j in m.patients)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def doctor_assign_rule(m, i):\n        return sum(m.x[i, j] for j in m.patients) == 1\n\n    model.doctor_assign = pyo.Constraint(model.doctors, rule=doctor_assign_rule)\n\n    def patient_assign_rule(m, j):\n        return sum(m.x[i, j] for i in m.doctors) <= 1\n\n    model.patient_assign = pyo.Constraint(model.patients, rule=patient_assign_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible or solver failed'}\n```",
+ "input_tokens": 4140,
+ "output_tokens": 1610,
+ "thinking_tokens": 1202
+}

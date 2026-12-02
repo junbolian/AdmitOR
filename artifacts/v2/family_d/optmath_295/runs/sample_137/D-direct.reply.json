@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_137",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit\"]\n    stage_time_available = params[\"stage_time_available\"]\n    time_per_unit = params[\"time_per_unit\"]\n    lower_bound = params[\"lower_bound\"]\n    upper_bound = params[\"upper_bound\"]\n\n    n_products = len(profit)\n    n_stages = len(stage_time_available)\n\n    model = pyo.ConcreteModel()\n    model.products = pyo.RangeSet(0, n_products - 1)\n    model.stages = pyo.RangeSet(0, n_stages - 1)\n\n    model.x = pyo.Var(\n        model.products,\n        bounds=lambda mod, i: (lower_bound[i], upper_bound[i]),\n    )\n\n    model.obj = pyo.Objective(\n        expr=sum(profit[i] * model.x[i] for i in model.products),\n        sense=pyo.maximize,\n    )\n\n    def stage_rule(mod, s):\n        return (\n            sum(time_per_unit[s][i] * mod.x[i] for i in mod.products)\n            <= stage_time_available[s]\n        )\n\n    model.stage_con = pyo.Constraint(model.stages, rule=stage_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4916,
+ "output_tokens": 3095,
+ "thinking_tokens": 2701
+}

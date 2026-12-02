@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_168017",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    companies = [0, 1, 2, 3]\n    products = [0, 1]\n    markets = [0, 1, 2]\n\n    demand = {\n        (0, 0): params[\"demand_p0_m0\"],\n        (1, 0): params[\"demand_p1_m0\"],\n        (0, 1): params[\"demand_p0_m1\"],\n        (1, 1): params[\"demand_p1_m1\"],\n        (0, 2): params[\"demand_p0_m2\"],\n        (1, 2): params[\"demand_p1_m2\"],\n    }\n\n    profit = {}\n    for c in companies:\n        for p in products:\n            for m in markets:\n                profit[c, p, m] = params[f\"profit_c{c}_p{p}_m{m}\"]\n\n    model.supply = pyo.Var(companies, products, markets, domain=pyo.NonNegativeReals)\n\n    def meet_demand(model, p, m):\n        return sum(model.supply[c, p, m] for c in companies) == demand[p, m]\n\n    model.demand_con = pyo.Constraint(products, markets, rule=meet_demand)\n\n    def total_profit(model):\n        return sum(\n            profit[c, p, m] * model.supply[c, p, m]\n            for c in companies\n            for p in products\n            for m in markets\n        )\n\n    model.total_profit = pyo.Objective(rule=total_profit, sense=pyo.maximize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_profit))\n    except Exception:\n        return {\"objective\": None, \"status\": \"solve failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4929,
+ "output_tokens": 2357,
+ "thinking_tokens": 1879
+}

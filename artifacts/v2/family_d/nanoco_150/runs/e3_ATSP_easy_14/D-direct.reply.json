@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_ATSP_easy_14",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    costs = [params[f\"cost_{i}\"] for i in range(10)]\n    N = range(10)\n    C = range(1, 10)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(N, N, domain=pyo.Binary)\n    model.u = pyo.Var(C, bounds=(1, 9), domain=pyo.Reals)\n\n    def obj_rule(m):\n        return sum(costs[i][j] * m.x[i, j] for i in N for j in N if i != j)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def out_rule(m, i):\n        return sum(m.x[i, j] for j in N if i != j) == 1\n    model.out_degree = pyo.Constraint(N, rule=out_rule)\n\n    def in_rule(m, j):\n        return sum(m.x[i, j] for i in N if i != j) == 1\n    model.in_degree = pyo.Constraint(N, rule=in_rule)\n\n    def noself_rule(m, i):\n        return m.x[i, i] == 0\n    model.no_loop = pyo.Constraint(N, rule=noself_rule)\n\n    def mtz_rule(m, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return m.u[i] - m.u[j] + 9 * m.x[i, j] <= 8\n    model.mtz_con = pyo.Constraint(C, C, rule=mtz_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 5087,
+ "output_tokens": 6601,
+ "thinking_tokens": 6101
+}

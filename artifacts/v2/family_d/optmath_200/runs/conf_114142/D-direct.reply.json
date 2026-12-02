@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_114142",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    disp_weights = params[\"dispersion_weights\"]\n    n_fac = params[\"total_facilities\"]\n    nodes = [0, 1, 2, 3, 4]\n    pair_list = [(i, j) for i in nodes for j in nodes if i != j]\n    weight_map = {pair_list[k]: disp_weights[k] for k in range(len(pair_list))}\n\n    model = pyo.ConcreteModel()\n    model.nodes = pyo.Set(initialize=nodes)\n    model.pairs = pyo.Set(initialize=pair_list, dimen=2)\n    model.x = pyo.Var(model.nodes, domain=pyo.Binary)\n    model.y = pyo.Var(model.pairs, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(weight_map[i, j] * model.y[i, j] for i, j in model.pairs),\n        sense=pyo.maximize,\n    )\n\n    model.facility_count = pyo.Constraint(\n        expr=sum(model.x[i] for i in model.nodes) == n_fac\n    )\n\n    def upper_i_rule(mdl, i, j):\n        return mdl.y[i, j] <= mdl.x[i]\n\n    model.upper_i = pyo.Constraint(model.pairs, rule=upper_i_rule)\n\n    def upper_j_rule(mdl, i, j):\n        return mdl.y[i, j] <= mdl.x[j]\n\n    model.upper_j = pyo.Constraint(model.pairs, rule=upper_j_rule)\n\n    def lower_rule(mdl, i, j):\n        return mdl.y[i, j] >= mdl.x[i] + mdl.x[j] - 1\n\n    model.lower = pyo.Constraint(model.pairs, rule=lower_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4417,
+ "output_tokens": 4630,
+ "thinking_tokens": 4090
+}

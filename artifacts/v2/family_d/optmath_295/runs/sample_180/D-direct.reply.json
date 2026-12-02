@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_180",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    products = list(range(6))\n    stages = list(range(11))\n    profit = params[\"profit_per_unit\"]\n    hours = params[\"stage_hours\"]\n    coeffs = params[\"time_coeffs\"]\n    min_p = params[\"min_production\"]\n    max_d = params[\"max_demand\"]\n\n    model.prod_qty = pyo.Var(products, domain=pyo.NonNegativeReals)\n\n    model.total_profit = pyo.Objective(\n        expr=sum(profit[p] * model.prod_qty[p] for p in products),\n        sense=pyo.maximize,\n    )\n\n    model.stage_limits = pyo.ConstraintList()\n    for s in stages:\n        model.stage_limits.add(\n            sum(coeffs[s][p] * model.prod_qty[p] for p in products) <= hours[s]\n        )\n\n    model.bound_limits = pyo.ConstraintList()\n    for p in products:\n        model.bound_limits.add(model.prod_qty[p] >= min_p[p])\n        model.bound_limits.add(model.prod_qty[p] <= max_d[p])\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_profit))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 5163,
+ "output_tokens": 2763,
+ "thinking_tokens": 2377
+}

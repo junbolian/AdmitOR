@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_34",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    population = params[\"population\"]\n    tower_cost = params[\"tower_cost\"]\n    budget = params[\"budget\"]\n\n    areas = range(22)\n    towers = range(20)\n\n    coverage = {\n        0: [0, 1, 4, 5, 6, 7, 11, 12, 14, 16, 18],\n        1: [0, 1, 4, 6, 7, 13, 14, 17],\n        2: [6, 7, 8, 11, 12, 14, 15, 16, 18],\n        3: [1, 2, 4, 5, 8, 9, 12, 13, 14, 17, 18, 19],\n        4: [0, 3, 9, 10, 11, 13, 14, 17, 18, 19],\n        5: [0, 1, 5, 8, 9, 11, 12, 13, 16, 17, 19],\n        6: [0, 2, 3, 4, 6, 7, 9, 14, 17, 19],\n        7: [0, 4, 5, 6, 10, 11, 14, 15, 18],\n        8: [0, 1, 7, 8, 9, 10, 11, 12, 16, 17, 18, 19],\n        9: [5, 10, 15],\n        10: [0, 5, 7, 8, 9, 11, 13, 15, 16, 17, 19],\n        11: [0, 1, 3, 6, 7, 8, 10, 12, 16, 17, 19],\n        12: [1, 4, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19],\n        13: [0, 2, 4, 5, 6, 7, 9, 13, 14, 15, 16, 19],\n        14: [4, 5, 6, 8, 11, 14, 15],\n        15: [0, 1, 2, 8, 10, 11, 17, 19],\n        16: [0, 2, 3, 4, 8, 10, 11, 13, 14, 15, 16, 18],\n        17: [0, 2, 3, 4, 5, 6, 7, 8, 11, 14, 17, 18, 19],\n        18: [2, 5, 8, 11, 13, 15, 16, 18],\n        19: [3, 5, 6, 7, 8, 10, 11, 12, 15, 16, 18, 19],\n        20: [0, 4, 8, 9, 11, 14, 16, 18, 19],\n        21: [0, 4, 5, 6, 7, 9, 10, 15, 17, 18, 19],\n    }\n\n    model = pyo.ConcreteModel()\n    model.y = pyo.Var(towers, domain=pyo.Binary)\n    model.x = pyo.Var(areas, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(population[a] * model.x[a] for a in areas),\n        sense=pyo.maximize,\n    )\n\n    def cover_rule(mdl, a):\n        return mdl.x[a] <= sum(mdl.y[t] for t in coverage[a])\n\n    model.cover = pyo.Constraint(areas, rule=cover_rule)\n    model.budget_con = pyo.Constraint(\n        expr=sum(tower_cost[t] * model.y[t] for t in towers) <= budget\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 5358,
+ "output_tokens": 4463,
+ "thinking_tokens": 3359
+}

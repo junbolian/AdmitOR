@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_40",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    demand = params[\"demand\"]\n    profit0 = params[\"profit_company0\"]\n    profit1 = params[\"profit_company1\"]\n    model = pyo.ConcreteModel()\n    markets = range(4)\n    products = range(3)\n    model.supply = pyo.Var([0, 1], markets, products, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mod):\n        return sum(\n            profit0[mkt][prd] * mod.supply[0, mkt, prd]\n            + profit1[mkt][prd] * mod.supply[1, mkt, prd]\n            for mkt in markets\n            for prd in products\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def demand_rule(mod, mkt, prd):\n        return mod.supply[0, mkt, prd] + mod.supply[1, mkt, prd] == demand[mkt][prd]\n\n    model.demand_con = pyo.Constraint(markets, products, rule=demand_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4607,
+ "output_tokens": 3324,
+ "thinking_tokens": 2967
+}

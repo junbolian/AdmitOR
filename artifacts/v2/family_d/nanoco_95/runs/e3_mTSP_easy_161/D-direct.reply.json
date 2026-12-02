@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_mTSP_easy_161",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n_nodes = int(params[\"num_nodes\"])\n    n_customers = int(params[\"num_customers\"])\n    n_vehicles = int(params[\"num_vehicles\"])\n    nodes = list(range(n_nodes))\n    customers = list(range(1, n_nodes))\n    depot = 0\n    dist = {(i, j): params[f\"distance_{i}_{j}\"] for i in nodes for j in nodes}\n    _coords = [(params[f\"coord_{i}_x\"], params[f\"coord_{i}_y\"]) for i in nodes]\n    arcs = [(i, j) for i in nodes for j in nodes if i != j]\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(arcs, domain=pyo.Binary)\n    model.u = pyo.Var(customers, bounds=(1, n_customers))\n\n    def out_degree_customer(mdl, i):\n        return sum(mdl.x[i, j] for j in nodes if j != i) == 1\n    model.out_cust = pyo.Constraint(customers, rule=out_degree_customer)\n\n    def in_degree_customer(mdl, j):\n        return sum(mdl.x[i, j] for i in nodes if i != j) == 1\n    model.in_cust = pyo.Constraint(customers, rule=in_degree_customer)\n\n    def depot_out(mdl):\n        return sum(mdl.x[depot, j] for j in nodes if j != depot) == n_vehicles\n    model.depot_out = pyo.Constraint(rule=depot_out)\n\n    def depot_in(mdl):\n        return sum(mdl.x[i, depot] for i in nodes if i != depot) == n_vehicles\n    model.depot_in = pyo.Constraint(rule=depot_in)\n\n    def mtz(mdl, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return mdl.u[i] - mdl.u[j] + n_customers * mdl.x[i, j] <= n_customers - 1\n    model.mtz = pyo.Constraint(customers, customers, rule=mtz)\n\n    def total_distance(mdl):\n        return sum(dist[i, j] * mdl.x[i, j] for (i, j) in arcs)\n    model.obj = pyo.Objective(rule=total_distance, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 6068,
+ "output_tokens": 10021,
+ "thinking_tokens": 9351
+}

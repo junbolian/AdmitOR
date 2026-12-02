@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_PFSP_178",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    proc_times = [\n        params[\"processing_time_W0\"],\n        params[\"processing_time_W1\"],\n        params[\"processing_time_W2\"],\n        params[\"processing_time_W3\"],\n    ]\n    model = pyo.ConcreteModel()\n    jobs = [0, 1, 2, 3]\n    positions = [0, 1, 2, 3]\n    machines = [0, 1, 2]\n    model.x = pyo.Var(jobs, positions, domain=pyo.Binary)\n    model.C = pyo.Var(positions, machines, domain=pyo.NonNegativeReals)\n\n    def one_job_per_pos(mdl, pos):\n        return sum(mdl.x[j, pos] for j in jobs) == 1\n    model.one_per_pos = pyo.Constraint(positions, rule=one_job_per_pos)\n\n    def one_pos_per_job(mdl, j):\n        return sum(mdl.x[j, pos] for pos in positions) == 1\n    model.one_per_job = pyo.Constraint(jobs, rule=one_pos_per_job)\n\n    def start_first(mdl):\n        return mdl.C[0, 0] >= sum(proc_times[j][0] * mdl.x[j, 0] for j in jobs)\n    model.start_first = pyo.Constraint(rule=start_first)\n\n    def seq_first_machine(mdl, pos):\n        if pos == 0:\n            return pyo.Constraint.Skip\n        return mdl.C[pos, 0] >= mdl.C[pos - 1, 0] + sum(proc_times[j][0] * mdl.x[j, pos] for j in jobs)\n    model.seq_first = pyo.Constraint(positions, rule=seq_first_machine)\n\n    def seq_within(mdl, pos, mach):\n        if mach == 0:\n            return pyo.Constraint.Skip\n        return mdl.C[pos, mach] >= mdl.C[pos, mach - 1] + sum(proc_times[j][mach] * mdl.x[j, pos] for j in jobs)\n    model.seq_within = pyo.Constraint(positions, machines, rule=seq_within)\n\n    def seq_between(mdl, pos, mach):\n        if pos == 0 or mach == 0:\n            return pyo.Constraint.Skip\n        return mdl.C[pos, mach] >= mdl.C[pos - 1, mach] + sum(proc_times[j][mach] * mdl.x[j, pos] for j in jobs)\n    model.seq_between = pyo.Constraint(positions, machines, rule=seq_between)\n\n    model.makespan = pyo.Objective(expr=model.C[3, 2], sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.makespan))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4123,
+ "output_tokens": 6528,
+ "thinking_tokens": 5759
+}

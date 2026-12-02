@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MF_easy_144",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacities = params[\"capacities\"]\n    unit_costs = params[\"unit_costs\"]\n    node_coordinates = params[\"node_coordinates\"]\n    edges = [(0, 1), (1, 2), (1, 4), (1, 5), (1, 7), (2, 3), (3, 4), (4, 5), (4, 8), (4, 9), (5, 6), (5, 7), (6, 7), (7, 8), (8, 9)]\n    model = pyo.ConcreteModel()\n    n_edges = len(edges)\n\n    def flow_bounds(mdl, i):\n        return (0, capacities[i])\n\n    model.flow = pyo.Var(range(n_edges), domain=pyo.NonNegativeReals, bounds=flow_bounds)\n    intermediate = [1, 2, 3, 4, 5, 6, 7, 8]\n\n    def conservation_rule(mdl, node):\n        inflow = sum(mdl.flow[i] for i in range(n_edges) if edges[i][1] == node)\n        outflow = sum(mdl.flow[i] for i in range(n_edges) if edges[i][0] == node)\n        return inflow == outflow\n\n    model.conservation = pyo.Constraint(intermediate, rule=conservation_rule)\n\n    def total_delivered_rule(mdl):\n        return sum(mdl.flow[i] for i in range(n_edges) if edges[i][0] == 0)\n\n    model.total_delivered = pyo.Objective(rule=total_delivered_rule, sense=pyo.maximize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_delivered))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4461,
+ "output_tokens": 4660,
+ "thinking_tokens": 4168
+}

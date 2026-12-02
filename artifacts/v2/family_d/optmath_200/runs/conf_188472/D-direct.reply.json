@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_188472",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    upper_limit = params[\"upper_limit\"]\n    cost = params[\"cost\"]\n    n_persons = 4\n    n_projects = 6\n    model = pyo.ConcreteModel()\n    model.contrib = pyo.Var(range(n_persons), range(n_projects), domain=pyo.NonNegativeReals)\n    model.total_cost = pyo.Objective(\n        expr=sum(cost[i][j] * model.contrib[i, j] for i in range(n_persons) for j in range(n_projects)),\n        sense=pyo.minimize,\n    )\n\n    def person_cap_rule(m, i):\n        return sum(m.contrib[i, j] for j in range(n_projects)) == supply[i]\n\n    model.person_cap = pyo.Constraint(range(n_persons), rule=person_cap_rule)\n\n    def project_dem_rule(m, j):\n        return sum(m.contrib[i, j] for i in range(n_persons)) == demand[j]\n\n    model.project_dem = pyo.Constraint(range(n_projects), rule=project_dem_rule)\n\n    def limit_rule(m, i, j):\n        return m.contrib[i, j] <= upper_limit[i][j]\n\n    model.person_project_limit = pyo.Constraint(range(n_persons), range(n_projects), rule=limit_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4642,
+ "output_tokens": 3265,
+ "thinking_tokens": 2814
+}

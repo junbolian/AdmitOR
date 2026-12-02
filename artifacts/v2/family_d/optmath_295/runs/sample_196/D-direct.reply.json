@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_196",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacity = params[\"truck_capacity\"]\n    weights = params[\"good_weights\"]\n    n = len(weights)\n    goods = range(n)\n    trucks = range(n)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(goods, trucks, within=pyo.Binary)\n    model.y = pyo.Var(trucks, within=pyo.Binary)\n    model.obj = pyo.Objective(expr=sum(model.y[t] for t in trucks), sense=pyo.minimize)\n\n    def assign_rule(mod, g):\n        return sum(mod.x[g, t] for t in trucks) == 1\n    model.assign_con = pyo.Constraint(goods, rule=assign_rule)\n\n    def capacity_rule(mod, t):\n        return sum(weights[g] * mod.x[g, t] for g in goods) <= capacity * mod.y[t]\n    model.capacity_con = pyo.Constraint(trucks, rule=capacity_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4125,
+ "output_tokens": 4066,
+ "thinking_tokens": 3731
+}

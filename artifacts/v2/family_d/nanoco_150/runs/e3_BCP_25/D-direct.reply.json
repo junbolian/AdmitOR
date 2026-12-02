@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_BCP_25",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport math\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    zones = range(7)\n    weights = [\n        params[\"edge_0_1_weight\"],\n        params[\"edge_0_2_weight\"],\n        params[\"edge_0_4_weight\"],\n        params[\"edge_1_2_weight\"],\n        params[\"edge_1_6_weight\"],\n        params[\"edge_2_3_weight\"],\n        params[\"edge_2_6_weight\"],\n        params[\"edge_3_5_weight\"],\n    ]\n    edges = [\n        (0, 1, weights[0]),\n        (0, 2, weights[1]),\n        (0, 4, weights[2]),\n        (1, 2, weights[3]),\n        (1, 6, weights[4]),\n        (2, 3, weights[5]),\n        (2, 6, weights[6]),\n        (3, 5, weights[7]),\n    ]\n    max_w = max(weights)\n    step = math.ceil(max(max_w, 0))\n    ub = 6 * step\n    big_m = ub + step\n    model.x = pyo.Var(zones, domain=pyo.NonNegativeIntegers, bounds=(0, ub))\n    model.max_level = pyo.Var(bounds=(0, ub))\n    def level_rule(mdl, i):\n        return mdl.x[i] <= mdl.max_level\n    model.level_cons = pyo.Constraint(zones, rule=level_rule)\n    model.orient = pyo.Var(range(len(edges)), domain=pyo.Binary)\n    def sep_rule1(mdl, k):\n        u, v, d = edges[k]\n        return mdl.x[u] - mdl.x[v] >= d - big_m * (1 - mdl.orient[k])\n    def sep_rule2(mdl, k):\n        u, v, d = edges[k]\n        return mdl.x[v] - mdl.x[u] >= d - big_m * mdl.orient[k]\n    model.sep1 = pyo.Constraint(range(len(edges)), rule=sep_rule1)\n    model.sep2 = pyo.Constraint(range(len(edges)), rule=sep_rule2)\n    model.obj = pyo.Objective(expr=model.max_level, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4281,
+ "output_tokens": 17494,
+ "thinking_tokens": 16836
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_CFLP_45",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_costs = params[\"fixed_costs\"]\n    capacities = params[\"capacities\"]\n    demands = params[\"demands\"]\n    latency_matrix = params[\"latency_matrix\"]\n    site_coordinates = params[\"site_coordinates\"]\n    node_coordinates = params[\"node_coordinates\"]\n\n    n_nodes = len(demands)\n    n_sites = len(fixed_costs)\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_nodes - 1)\n    model.J = pyo.RangeSet(0, n_sites - 1)\n\n    model.y = pyo.Var(model.J, domain=pyo.Binary)\n    model.x = pyo.Var(model.I, model.J, domain=pyo.Binary)\n\n    def obj_rule(m):\n        fixed = sum(fixed_costs[j] * m.y[j] for j in m.J)\n        latency = sum(latency_matrix[i][j] * m.x[i, j] for i in m.I for j in m.J)\n        return fixed + latency\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def assign_rule(m, i):\n        return sum(m.x[i, j] for j in m.J) == 1\n    model.assign = pyo.Constraint(model.I, rule=assign_rule)\n\n    def cap_rule(m, j):\n        return sum(demands[i] * m.x[i, j] for i in m.I) <= capacities[j] * m.y[j]\n    model.capacity = pyo.Constraint(model.J, rule=cap_rule)\n\n    def link_rule(m, i, j):\n        return m.x[i, j] <= m.y[j]\n    model.link = pyo.Constraint(model.I, model.J, rule=link_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4941,
+ "output_tokens": 4696,
+ "thinking_tokens": 4140
+}

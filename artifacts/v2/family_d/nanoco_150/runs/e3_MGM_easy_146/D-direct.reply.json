@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MGM_easy_146",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n_slots = params[\"n_slots\"]\n    edges = params[\"edges\"]\n    model = pyo.ConcreteModel()\n    edge_indices = range(len(edges))\n    model.x = pyo.Var(edge_indices, domain=pyo.Binary)\n    model.obj = pyo.Objective(expr=sum(model.x[e] for e in edge_indices), sense=pyo.maximize)\n    def degree_rule(mod, i):\n        return sum(mod.x[e] for e in edge_indices if i in edges[e]) <= 1\n    model.degree = pyo.Constraint(range(n_slots), rule=degree_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 3957,
+ "output_tokens": 2407,
+ "thinking_tokens": 2153
+}

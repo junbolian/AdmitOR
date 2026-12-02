@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_282",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    num_p = int(params[\"num_participants\"])\n    num_c = int(params[\"num_cars\"])\n    participants = range(num_p)\n    cars = range(num_c)\n    pref = {(i, j): params[f\"preference_{i}_{j}\"] for i in participants for j in cars}\n    model.x = pyo.Var(participants, cars, domain=pyo.Binary)\n    model.obj = pyo.Objective(expr=sum(model.x[i, j] for i in participants for j in cars), sense=pyo.maximize)\n    model.part_con = pyo.Constraint(participants, rule=lambda m, i: sum(m.x[i, j] for j in cars) <= 1)\n    model.car_con = pyo.Constraint(cars, rule=lambda m, j: sum(m.x[i, j] for i in participants) <= 1)\n    model.pref_con = pyo.Constraint(participants, cars, rule=lambda m, i, j: m.x[i, j] <= pref[i, j])\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4754,
+ "output_tokens": 2054,
+ "thinking_tokens": 1693
+}

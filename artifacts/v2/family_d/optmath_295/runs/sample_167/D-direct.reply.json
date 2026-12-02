@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_167",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    min_contributors = params[\"min_contributors\"]\n    min_delivery = params[\"min_delivery\"]\n    n_producers = params[\"n_producers\"]\n    n_contracts = params[\"n_contracts\"]\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_producers - 1)\n    model.J = pyo.RangeSet(0, n_contracts - 1)\n\n    model.x = pyo.Var(model.I, model.J, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(model.I, model.J, domain=pyo.Binary)\n\n    def obj_rule(mod):\n        return sum(cost[i][j] * mod.x[i, j] for i in mod.I for j in mod.J)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def capacity_rule(mod, i):\n        return sum(mod.x[i, j] for j in mod.J) <= capacity[i]\n    model.capacity_con = pyo.Constraint(model.I, rule=capacity_rule)\n\n    def demand_rule(mod, j):\n        return sum(mod.x[i, j] for i in mod.I) >= demand[j]\n    model.demand_con = pyo.Constraint(model.J, rule=demand_rule)\n\n    def contributors_rule(mod, j):\n        return sum(mod.y[i, j] for i in mod.I) >= min_contributors[j]\n    model.contributors_con = pyo.Constraint(model.J, rule=contributors_rule)\n\n    def min_delivery_rule(mod, i, j):\n        return mod.x[i, j] >= min_delivery[i] * mod.y[i, j]\n    model.min_delivery_con = pyo.Constraint(model.I, model.J, rule=min_delivery_rule)\n\n    def link_rule(mod, i, j):\n        return mod.x[i, j] <= capacity[i] * mod.y[i, j]\n    model.link_con = pyo.Constraint(model.I, model.J, rule=link_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4435,
+ "output_tokens": 9576,
+ "thinking_tokens": 8923
+}

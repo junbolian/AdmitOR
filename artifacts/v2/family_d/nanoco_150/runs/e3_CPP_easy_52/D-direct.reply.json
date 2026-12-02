@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_CPP_easy_52",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    num_nodes = params[\"num_nodes\"]\n    depot = params[\"depot\"]\n    coords = params[\"coords\"]\n    distance_matrix = params[\"distance_matrix\"]\n    num_graph_edges = params[\"num_graph_edges\"]\n    graph_edges = params[\"graph_edges\"]\n    num_required_edges = params[\"num_required_edges\"]\n    required_edges = params[\"required_edges\"]\n    edge_costs = params[\"edge_costs\"]\n\n    r_deg = [0] * num_nodes\n    service_total = 0.0\n    for item in edge_costs:\n        uu = int(item[0])\n        vv = int(item[1])\n        cc = float(item[2])\n        r_deg[uu] += 1\n        r_deg[vv] += 1\n        service_total += cc\n\n    model = pyo.ConcreteModel()\n    pairs = [(i, j) for i in range(num_nodes) for j in range(i + 1, num_nodes)]\n    model.z = pyo.Var(pairs, domain=pyo.NonNegativeIntegers)\n    model.slack = pyo.Var(range(num_nodes), domain=pyo.NonNegativeIntegers)\n\n    def parity_constr(mm, v):\n        zsum = sum(mm.z[min(ii, v), max(ii, v)] for ii in range(num_nodes) if ii != v)\n        parity = r_deg[v] % 2\n        return zsum == 2 * mm.slack[v] + parity\n\n    model.parity_con = pyo.Constraint(range(num_nodes), rule=parity_constr)\n\n    def objective_rule(mm):\n        dead = sum(distance_matrix[i][j] * mm.z[i, j] for (i, j) in pairs)\n        return service_total + dead\n\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4680,
+ "output_tokens": 14711,
+ "thinking_tokens": 14153
+}

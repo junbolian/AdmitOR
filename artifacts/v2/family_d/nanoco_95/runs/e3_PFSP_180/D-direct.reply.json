@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_PFSP_180",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    p = params[\"p\"]\n    n_jobs = len(p)\n    n_mach = len(p[0]) if n_jobs > 0 else 0\n\n    model = pyo.ConcreteModel()\n    model.J = pyo.RangeSet(0, n_jobs - 1)\n    model.Mach = pyo.RangeSet(0, n_mach - 1)\n    model.K = pyo.RangeSet(0, n_jobs - 1)\n\n    model.x = pyo.Var(model.J, model.K, domain=pyo.Binary)\n    model.C = pyo.Var(model.K, model.Mach, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mod):\n        return mod.C[n_jobs - 1, n_mach - 1]\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def one_pos_per_job(mod, j):\n        return sum(mod.x[j, k] for k in mod.K) == 1\n    model.one_pos = pyo.Constraint(model.J, rule=one_pos_per_job)\n\n    def one_job_per_pos(mod, k):\n        return sum(mod.x[j, k] for j in mod.J) == 1\n    model.one_job = pyo.Constraint(model.K, rule=one_job_per_pos)\n\n    model.timing = pyo.ConstraintList()\n    for k in range(n_jobs):\n        for mach in range(n_mach):\n            if k == 0 and mach == 0:\n                model.timing.add(\n                    model.C[k, mach] >= sum(p[j][mach] * model.x[j, k] for j in range(n_jobs))\n                )\n            if mach >= 1:\n                model.timing.add(\n                    model.C[k, mach] >= model.C[k, mach - 1] + sum(p[j][mach] * model.x[j, k] for j in range(n_jobs))\n                )\n            if k >= 1:\n                model.timing.add(\n                    model.C[k, mach] >= model.C[k - 1, mach] + sum(p[j][mach] * model.x[j, k] for j in range(n_jobs))\n                )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4042,
+ "output_tokens": 7371,
+ "thinking_tokens": 6707
+}

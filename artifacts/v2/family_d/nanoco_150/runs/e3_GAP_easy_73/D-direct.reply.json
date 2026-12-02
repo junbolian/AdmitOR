@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_GAP_easy_73",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    packets = range(7)\n    towers = ['T1', 'T2', 'T3']\n    capacities = {\n        'T1': params['capacity_T1'],\n        'T2': params['capacity_T2'],\n        'T3': params['capacity_T3'],\n    }\n    usages = {\n        'T1': params['usage_T1'],\n        'T2': params['usage_T2'],\n        'T3': params['usage_T3'],\n    }\n    costs = {\n        'T1': params['cost_T1'],\n        'T2': params['cost_T2'],\n        'T3': params['cost_T3'],\n    }\n    model.x = pyo.Var(packets, towers, domain=pyo.Binary)\n\n    def objective_rule(mdl):\n        return sum(costs[t][p] * mdl.x[p, t] for p in packets for t in towers)\n\n    model.min_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def assign_rule(mdl, p):\n        return sum(mdl.x[p, t] for t in towers) == 1\n\n    model.assignment = pyo.Constraint(packets, rule=assign_rule)\n\n    def bandwidth_rule(mdl, t):\n        return sum(usages[t][p] * mdl.x[p, t] for p in packets) <= capacities[t]\n\n    model.bandwidth = pyo.Constraint(towers, rule=bandwidth_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.min_cost))\n    except Exception:\n        return {'objective': None, 'status': 'infeasible or failed'}\n    return {'objective': obj_val, 'status': 'optimal'}\n```",
+ "input_tokens": 4520,
+ "output_tokens": 3255,
+ "thinking_tokens": 2791
+}

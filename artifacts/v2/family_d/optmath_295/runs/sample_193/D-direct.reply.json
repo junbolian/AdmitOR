@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_193",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply_flat = params[\"supply\"]\n    demand_flat = params[\"demand\"]\n    cost_flat = params[\"cost\"]\n    capacity_flat = params[\"capacity\"]\n\n    origins = range(4)\n    dests = range(5)\n    products = range(2)\n\n    def supply_of(i, k):\n        return supply_flat[i * 2 + k]\n\n    def demand_of(j, k):\n        return demand_flat[j * 2 + k]\n\n    def cost_of(i, j, k):\n        return cost_flat[(i * 5 + j) * 2 + k]\n\n    def capacity_of(i, j):\n        return capacity_flat[i * 5 + j]\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(origins, dests, products, domain=pyo.NonNegativeReals)\n\n    def supply_rule(mdl, i, k):\n        return sum(mdl.x[i, j, k] for j in dests) == supply_of(i, k)\n    model.supply_con = pyo.Constraint(origins, products, rule=supply_rule)\n\n    def demand_rule(mdl, j, k):\n        return sum(mdl.x[i, j, k] for i in origins) == demand_of(j, k)\n    model.demand_con = pyo.Constraint(dests, products, rule=demand_rule)\n\n    def capacity_rule(mdl, i, j):\n        return sum(mdl.x[i, j, k] for k in products) <= capacity_of(i, j)\n    model.capacity_con = pyo.Constraint(origins, dests, rule=capacity_rule)\n\n    def obj_rule(mdl):\n        return sum(cost_of(i, j, k) * mdl.x[i, j, k]\n                   for i in origins for j in dests for k in products)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 5011,
+ "output_tokens": 2319,
+ "thinking_tokens": 1751
+}

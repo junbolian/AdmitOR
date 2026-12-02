@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_139",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    nodes = [0, 1, 2, 3, 4]\n    arcs = [(i, j) for i in nodes for j in nodes if i != j]\n\n    fixed = {(i, j): params[f\"fixed_cost_{i}_{j}\"] for i, j in arcs}\n    cap = {(i, j): params[f\"capacity_{i}_{j}\"] for i, j in arcs}\n    varc = {(i, j): params[f\"variable_cost_{i}_{j}\"] for i, j in arcs}\n    net_out = {\n        0: params[\"net_outflow_demand_hub0\"],\n        1: params[\"net_outflow_demand_hub1\"],\n        2: 0,\n        3: -params[\"net_inflow_supply_hub3\"],\n        4: -params[\"net_inflow_supply_hub4\"],\n    }\n\n    model.y = pyo.Var(arcs, domain=pyo.Binary)\n    model.x = pyo.Var(arcs, domain=pyo.NonNegativeReals)\n\n    model.obj = pyo.Objective(\n        expr=(\n            sum(fixed[i, j] * model.y[i, j] for i, j in arcs)\n            + sum(varc[i, j] * model.x[i, j] for i, j in arcs)\n        ),\n        sense=pyo.minimize,\n    )\n\n    def cap_rule(mdl, i, j):\n        return mdl.x[i, j] <= cap[i, j] * mdl.y[i, j]\n\n    model.cap_con = pyo.Constraint(arcs, rule=cap_rule)\n\n    def bal_rule(mdl, k):\n        outflow = sum(mdl.x[k, j] for j in nodes if j != k)\n        inflow = sum(mdl.x[i, k] for i in nodes if i != k)\n        return outflow - inflow == net_out[k]\n\n    model.bal_con = pyo.Constraint(nodes, rule=bal_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5174,
+ "output_tokens": 6290,
+ "thinking_tokens": 5710
+}

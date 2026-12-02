@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MBM_easy_108",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    patients = range(5)\n    rooms = range(7)\n    compat = [\n        [0, 2, 4, 5],\n        [2, 6],\n        [0, 2, 3],\n        [0, 4],\n        [1, 2, 3, 4]\n    ]\n    edges = [(p, r) for p in patients for r in compat[p]]\n    model.assign_edges = pyo.Set(initialize=edges, dimen=2)\n    model.assign = pyo.Var(model.assign_edges, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(model.assign[e] for e in model.assign_edges),\n        sense=pyo.maximize\n    )\n\n    def patient_limit(mdl, p):\n        return sum(mdl.assign[p, r] for r in compat[p]) <= 1\n\n    model.patient_limit = pyo.Constraint(patients, rule=patient_limit)\n    room_to_pats = [[] for _ in rooms]\n    for p in patients:\n        for r in compat[p]:\n            room_to_pats[r].append(p)\n\n    def room_limit(mdl, r):\n        return sum(mdl.assign[p, r] for p in room_to_pats[r]) <= 1\n\n    model.room_limit = pyo.Constraint(rooms, rule=room_limit)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 3927,
+ "output_tokens": 4687,
+ "thinking_tokens": 4250
+}

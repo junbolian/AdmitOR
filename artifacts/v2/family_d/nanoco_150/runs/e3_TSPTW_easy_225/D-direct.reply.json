@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_TSPTW_easy_225",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    tt = params[\"travel_time\"]\n    a = params[\"time_window_start\"]\n    b = params[\"time_window_end\"]\n    horizon = params[\"planning_horizon\"]\n    s = params[\"service_time\"]\n    n = 9\n    nodes = range(n)\n    customers = range(1, n)\n    min_a = min(a)\n    max_b = max(b)\n    max_tt = max(tt[i][j] for i in nodes for j in nodes)\n    max_s = max(s)\n    M = max_b - min_a + max_tt + max_s + 1\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(nodes, nodes, domain=pyo.Binary)\n    model.dep = pyo.Var(bounds=(a[0], b[0]))\n    model.ret = pyo.Var(bounds=(min_a, b[0]))\n    model.t = pyo.Var(customers, bounds=lambda m, i: (a[i], b[i]))\n    def obj_rule(m):\n        return sum(tt[i][j] * m.x[i, j] for i in nodes for j in nodes if i != j)\n    model.min_travel = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n    def fix_self(m, i):\n        return m.x[i, i] == 0\n    model.fix_self = pyo.Constraint(nodes, rule=fix_self)\n    def out_degree(m, i):\n        return sum(m.x[i, j] for j in nodes if j != i) == 1\n    model.out_degree = pyo.Constraint(nodes, rule=out_degree)\n    def in_degree(m, i):\n        return sum(m.x[j, i] for j in nodes if j != i) == 1\n    model.in_degree = pyo.Constraint(nodes, rule=in_degree)\n    def time_cust(m, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return m.t[j] >= m.t[i] + s[i] + tt[i][j] - M * (1 - m.x[i, j])\n    model.time_cust = pyo.Constraint(customers, customers, rule=time_cust)\n    def time_from_depot(m, j):\n        return m.t[j] >= m.dep + s[0] + tt[0][j] - M * (1 - m.x[0, j])\n    model.time_from_depot = pyo.Constraint(customers, rule=time_from_depot)\n    def time_to_depot(m, i):\n        return m.ret >= m.t[i] + s[i] + tt[i][0] - M * (1 - m.x[i, 0])\n    model.time_to_depot = pyo.Constraint(customers, rule=time_to_depot)\n    model.duration_limit = pyo.Constraint(expr=model.ret - model.dep <= horizon)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.min_travel))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4626,
+ "output_tokens": 34309,
+ "thinking_tokens": 33464
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_40128",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit\"]\n    stage_capacity = params[\"stage_capacity\"]\n    stage_time = params[\"stage_time\"]\n    min_production = params[\"min_production\"]\n    max_demand = params[\"max_demand\"]\n\n    n_products = 6\n    n_stages = 11\n\n    model = pyo.ConcreteModel()\n    model.products = pyo.RangeSet(0, n_products - 1)\n    model.stages = pyo.RangeSet(0, n_stages - 1)\n\n    model.x = pyo.Var(model.products, domain=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(profit[p] * m.x[p] for p in m.products)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def capacity_rule(m, s):\n        return sum(stage_time[s][p] * m.x[p] for p in m.products) <= stage_capacity[s]\n    model.capacity = pyo.Constraint(model.stages, rule=capacity_rule)\n\n    def min_rule(m, p):\n        return m.x[p] >= min_production[p]\n    model.min_prod = pyo.Constraint(model.products, rule=min_rule)\n\n    def max_rule(m, p):\n        return m.x[p] <= max_demand[p]\n    model.max_dem = pyo.Constraint(model.products, rule=max_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible or failed'}\n```",
+ "input_tokens": 5467,
+ "output_tokens": 1819,
+ "thinking_tokens": 1359
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_197",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    n = int(params[\"num_cities\"])\n    cities = list(range(n))\n    costs = {}\n    for i in cities:\n        for j in cities:\n            if i != j:\n                costs[(i, j)] = params[f\"cost_{i}_{j}\"]\n    arcs = list(costs.keys())\n    model.x = pyo.Var(arcs, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(costs[a] * model.x[a] for a in arcs), sense=pyo.minimize\n    )\n\n    def one_out(mod, i):\n        return sum(mod.x[i, j] for j in cities if i != j) == 1\n\n    def one_in(mod, j):\n        return sum(mod.x[i, j] for i in cities if i != j) == 1\n\n    model.one_out = pyo.Constraint(cities, rule=one_out)\n    model.one_in = pyo.Constraint(cities, rule=one_in)\n\n    model.pos = pyo.Var(cities, domain=pyo.Reals)\n    model.pos[0].fix(params[\"city0_position\"])\n    lb = params[\"position_lower_bound\"]\n    ub = params[\"position_upper_bound\"]\n    for c in cities:\n        if c != 0:\n            model.pos[c].setlb(lb)\n            model.pos[c].setub(ub)\n\n    c0 = params[\"city0_position\"]\n    big_m = max(c0, ub) - lb + 1\n    valid_pairs = [(i, j) for i in cities for j in cities if i != j and j != 0]\n\n    def order_rule(mod, i, j):\n        return mod.pos[j] >= mod.pos[i] + 1 - big_m * (1 - mod.x[i, j])\n\n    model.order = pyo.Constraint(valid_pairs, rule=order_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4282,
+ "output_tokens": 13947,
+ "thinking_tokens": 13369
+}

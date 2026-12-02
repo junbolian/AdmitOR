@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_56",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    min_delivery = params[\"min_delivery\"]\n    cost = params[\"cost\"]\n    n_prod = len(capacity)\n    n_cont = len(demand)\n    prods = range(n_prod)\n    conts = range(n_cont)\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(prods, conts, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(prods, conts, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(cost[p][c] * model.x[p, c] for p in prods for c in conts),\n        sense=pyo.minimize,\n    )\n\n    model.capacity_con = pyo.ConstraintList()\n    for p in prods:\n        model.capacity_con.add(sum(model.x[p, c] for c in conts) <= capacity[p])\n\n    model.demand_con = pyo.ConstraintList()\n    for c in conts:\n        model.demand_con.add(sum(model.x[p, c] for p in prods) >= demand[c])\n\n    model.min_del_con = pyo.ConstraintList()\n    model.link_con = pyo.ConstraintList()\n    for p in prods:\n        for c in conts:\n            model.min_del_con.add(model.x[p, c] >= min_delivery[p] * model.y[p, c])\n            model.link_con.add(model.x[p, c] <= capacity[p] * model.y[p, c])\n\n    model.atleast_con = pyo.ConstraintList()\n    for c in conts:\n        model.atleast_con.add(sum(model.y[p, c] for p in prods) >= 2)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4084,
+ "output_tokens": 5498,
+ "thinking_tokens": 4955
+}

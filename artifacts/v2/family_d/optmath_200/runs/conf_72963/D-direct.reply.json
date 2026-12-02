@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_72963",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n\n    T = [0, 1, 2]\n    G = [0, 1]\n\n    base_cost = params[\"base_cost_per_generator_per_period\"]\n    power_cost = params[\"power_cost_per_mw\"]\n    su_cost = [params[\"startup_cost_type0\"], params[\"startup_cost_type1\"]]\n    demand = params[\"demand_per_period\"]\n    cap_dem = params[\"capacity_margin_demand\"]\n    min_out = [params[\"min_output_type0\"], params[\"min_output_type1\"]]\n    max_out = [params[\"max_output_type0\"], params[\"max_output_type1\"]]\n    max_n = params[\"max_generators_per_type_per_period\"]\n    off0 = params[\"type0_period0_operating_limit_offset\"]\n    off1 = params[\"type1_period0_operating_limit_offset\"]\n\n    model.n = pyo.Var(G, T, domain=pyo.NonNegativeIntegers, bounds=(0, max_n))\n    model.s = pyo.Var(G, T, domain=pyo.NonNegativeIntegers)\n    model.p = pyo.Var(G, T, domain=pyo.NonNegativeReals)\n\n    def total_cost(mdl):\n        return sum(\n            base_cost * mdl.n[g, t] + power_cost * mdl.p[g, t] + su_cost[g] * mdl.s[g, t]\n            for g in G for t in T\n        )\n    model.objective = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    model.power_lb = pyo.Constraint(G, T, rule=lambda mdl, g, t: mdl.p[g, t] >= min_out[g] * mdl.n[g, t])\n    model.power_ub = pyo.Constraint(G, T, rule=lambda mdl, g, t: mdl.p[g, t] <= max_out[g] * mdl.n[g, t])\n    model.demand_req = pyo.Constraint(T, rule=lambda mdl, t: mdl.p[0, t] + mdl.p[1, t] >= demand[t])\n    model.capacity_req = pyo.Constraint(\n        T, rule=lambda mdl, t: max_out[0] * mdl.n[0, t] + max_out[1] * mdl.n[1, t] >= cap_dem[t]\n    )\n\n    model.init_op_0 = pyo.Constraint(expr=model.n[0, 0] <= off0 + model.s[0, 0])\n    model.init_op_1 = pyo.Constraint(expr=model.n[1, 0] <= off1 + model.s[1, 0])\n\n    model.op_trans = pyo.ConstraintList()\n    for g in G:\n        for t in (1, 2):\n            model.op_trans.add(model.n[g, t] <= model.n[g, t - 1] + model.s[g, t])\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4324,
+ "output_tokens": 5697,
+ "thinking_tokens": 4850
+}

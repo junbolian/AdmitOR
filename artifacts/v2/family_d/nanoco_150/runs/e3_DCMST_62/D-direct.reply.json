@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_DCMST_62",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    n = 12\n    for i in range(n):\n        _ = params[\"coordinates_{}\".format(i)]\n    dist = params[\"distance_matrix\"]\n    max_degree = params[\"max_degree\"]\n\n    model = pyo.ConcreteModel()\n    nodes = range(n)\n    edge_list = [(i, j) for i in nodes for j in nodes if i < j]\n    arc_list = [(i, j) for i in nodes for j in nodes if i != j]\n\n    model.edge_set = pyo.Set(initialize=edge_list, dimen=2)\n    model.arc_set = pyo.Set(initialize=arc_list, dimen=2)\n    model.x = pyo.Var(model.edge_set, within=pyo.Binary)\n    model.f = pyo.Var(model.arc_set, within=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(dist[i][j] * m.x[i, j] for i, j in m.edge_set)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    model.edge_count = pyo.Constraint(\n        expr=sum(model.x[i, j] for i, j in model.edge_set) == n - 1\n    )\n\n    def deg_rule(m, k):\n        return sum(m.x[i, j] for i, j in m.edge_set if i == k or j == k) <= max_degree\n    model.degree_con = pyo.Constraint(nodes, rule=deg_rule)\n\n    def flow_bal_rule(m, k):\n        inflow = sum(m.f[i, k] for i in nodes if i != k)\n        outflow = sum(m.f[k, j] for j in nodes if j != k)\n        if k == 0:\n            return inflow - outflow == 1 - n\n        return inflow - outflow == 1\n    model.flow_bal = pyo.Constraint(nodes, rule=flow_bal_rule)\n\n    def cap_fwd_rule(m, i, j):\n        return m.f[i, j] <= (n - 1) * m.x[i, j]\n    model.cap_fwd = pyo.Constraint(model.edge_set, rule=cap_fwd_rule)\n\n    def cap_bwd_rule(m, i, j):\n        return m.f[j, i] <= (n - 1) * m.x[i, j]\n    model.cap_bwd = pyo.Constraint(model.edge_set, rule=cap_bwd_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4735,
+ "output_tokens": 11802,
+ "thinking_tokens": 11079
+}

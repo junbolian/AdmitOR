@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MBM_easy_106",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    edges = [(0, 1), (0, 2), (1, 0), (1, 3), (2, 2), (2, 3),\n             (3, 1), (3, 2), (3, 3), (3, 4), (4, 0), (4, 1), (5, 3)]\n    farms = range(7)\n    subs = range(5)\n    model.x = pyo.Var(edges, domain=pyo.Binary)\n    model.obj = pyo.Objective(expr=sum(model.x[e] for e in edges), sense=pyo.maximize)\n    model.farm_con = pyo.ConstraintList()\n    for f in farms:\n        model.farm_con.add(sum(model.x[e] for e in edges if e[0] == f) <= 1)\n    model.sub_con = pyo.ConstraintList()\n    for s in subs:\n        model.sub_con.add(sum(model.x[e] for e in edges if e[1] == s) <= 1)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 3957,
+ "output_tokens": 2621,
+ "thinking_tokens": 2260
+}

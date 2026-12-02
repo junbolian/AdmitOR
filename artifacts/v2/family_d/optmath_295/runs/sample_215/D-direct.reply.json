@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_215",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    weights = params[\"weights\"]\n    num_facilities = params[\"num_facilities\"]\n\n    model = pyo.ConcreteModel()\n    nodes = list(range(5))\n    pair_list = [(i, j) for i in nodes for j in nodes if i != j]\n\n    model.x = pyo.Var(nodes, within=pyo.Binary)\n    model.y = pyo.Var(pair_list, within=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(weights[i][j] * model.y[i, j] for (i, j) in pair_list),\n        sense=pyo.maximize,\n    )\n\n    model.cardinality = pyo.Constraint(\n        expr=sum(model.x[i] for i in nodes) == num_facilities\n    )\n\n    def link_le_i(mod, i, j):\n        return mod.y[i, j] <= mod.x[i]\n\n    def link_le_j(mod, i, j):\n        return mod.y[i, j] <= mod.x[j]\n\n    def link_ge(mod, i, j):\n        return mod.y[i, j] >= mod.x[i] + mod.x[j] - 1\n\n    model.link_le_i = pyo.Constraint(pair_list, rule=link_le_i)\n    model.link_le_j = pyo.Constraint(pair_list, rule=link_le_j)\n    model.link_ge = pyo.Constraint(pair_list, rule=link_ge)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4346,
+ "output_tokens": 3888,
+ "thinking_tokens": 3422
+}

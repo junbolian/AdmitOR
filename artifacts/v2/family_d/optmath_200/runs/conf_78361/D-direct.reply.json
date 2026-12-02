@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_78361",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    assignment_value = params[\"assignment_value\"]\n    participant_capacity = params[\"participant_capacity\"]\n    car_capacity = params[\"car_capacity\"]\n    preference = params[\"preference\"]\n\n    num_participants = 5\n    num_cars = 5\n\n    model = pyo.ConcreteModel()\n    model.participants = pyo.RangeSet(0, num_participants - 1)\n    model.cars = pyo.RangeSet(0, num_cars - 1)\n    model.assign = pyo.Var(model.participants, model.cars, domain=pyo.Binary)\n\n    def objective_rule(mdl):\n        return assignment_value * sum(\n            preference[i][j] * mdl.assign[i, j]\n            for i in mdl.participants\n            for j in mdl.cars\n        )\n    model.assignment_objective = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n\n    def participant_limit_rule(mdl, i):\n        return sum(mdl.assign[i, j] for j in mdl.cars) <= participant_capacity\n    model.participant_limit = pyo.Constraint(model.participants, rule=participant_limit_rule)\n\n    def car_limit_rule(mdl, j):\n        return sum(mdl.assign[i, j] for i in mdl.participants) <= car_capacity\n    model.car_limit = pyo.Constraint(model.cars, rule=car_limit_rule)\n\n    def preference_rule(mdl, i, j):\n        return mdl.assign[i, j] <= preference[i][j]\n    model.preference_limit = pyo.Constraint(model.participants, model.cars, rule=preference_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.assignment_objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4340,
+ "output_tokens": 5020,
+ "thinking_tokens": 4534
+}

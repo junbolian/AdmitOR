@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_57658",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    pref_p0_c0 = params[\"pref_p0_c0\"]\n    pref_p0_c1 = params[\"pref_p0_c1\"]\n    pref_p1_c4 = params[\"pref_p1_c4\"]\n    pref_p2_none = params[\"pref_p2_none\"]\n    pref_p3_none = params[\"pref_p3_none\"]\n    pref_p4_c0 = params[\"pref_p4_c0\"]\n    pref_p4_c2 = params[\"pref_p4_c2\"]\n    participant_capacity = params[\"participant_capacity\"]\n    car_capacity = params[\"car_capacity\"]\n\n    participants = range(5)\n    cars = range(5)\n    interest = {(p, c): 0 for p in participants for c in cars}\n    interest[0, 0] = pref_p0_c0\n    interest[0, 1] = pref_p0_c1\n    interest[1, 4] = pref_p1_c4\n    interest[4, 0] = pref_p4_c0\n    interest[4, 2] = pref_p4_c2\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(participants, cars, domain=pyo.Binary)\n\n    def obj_rule(mod):\n        return sum(mod.x[p, c] for p in participants for c in cars)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def participant_rule(mod, p):\n        return sum(mod.x[p, c] for c in cars) <= participant_capacity\n    model.participant_con = pyo.Constraint(participants, rule=participant_rule)\n\n    def car_rule(mod, c):\n        return sum(mod.x[p, c] for p in participants) <= car_capacity\n    model.car_con = pyo.Constraint(cars, rule=car_rule)\n\n    def interest_rule(mod, p, c):\n        return mod.x[p, c] <= interest[p, c]\n    model.interest_con = pyo.Constraint(participants, cars, rule=interest_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4029,
+ "output_tokens": 6398,
+ "thinking_tokens": 5780
+}

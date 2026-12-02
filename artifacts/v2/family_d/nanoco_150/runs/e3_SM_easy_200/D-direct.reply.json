@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_SM_easy_200",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    lab_preferences = params[\"lab_preferences\"]\n    site_preferences = params[\"site_preferences\"]\n    rank_index_min = params[\"rank_index_min\"]\n    rank_index_max = params[\"rank_index_max\"]\n    num_labs = params[\"num_labs\"]\n    num_sites = params[\"num_sites\"]\n\n    labs = range(num_labs)\n    sites = range(num_sites)\n\n    lab_rank = [[0] * num_sites for _ in labs]\n    for l in labs:\n        for r, s in enumerate(lab_preferences[l]):\n            lab_rank[l][s] = r\n\n    site_rank = [[0] * num_labs for _ in sites]\n    for s in sites:\n        for r, l in enumerate(site_preferences[s]):\n            site_rank[s][l] = r\n\n    model = pyo.ConcreteModel()\n    model.L = pyo.Set(initialize=list(labs))\n    model.S = pyo.Set(initialize=list(sites))\n    model.x = pyo.Var(model.L, model.S, domain=pyo.Binary)\n\n    def obj_rule(m):\n        return sum(\n            m.x[l, s] * (lab_rank[l][s] + site_rank[s][l])\n            for l in m.L for s in m.S\n        )\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def lab_assign(m, l):\n        return sum(m.x[l, s] for s in m.S) == 1\n    model.lab_assign = pyo.Constraint(model.L, rule=lab_assign)\n\n    def site_assign(m, s):\n        return sum(m.x[l, s] for l in m.L) == 1\n    model.site_assign = pyo.Constraint(model.S, rule=site_assign)\n\n    def stability(m, l, s):\n        sum_lab = sum(\n            m.x[l, sp]\n            for sp in m.S\n            if lab_rank[l][sp] <= lab_rank[l][s]\n        )\n        sum_site = sum(\n            m.x[lp, s]\n            for lp in m.L\n            if site_rank[s][lp] <= site_rank[s][l]\n        )\n        return sum_lab + sum_site >= 1\n    model.stability = pyo.Constraint(model.L, model.S, rule=stability)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4395,
+ "output_tokens": 5918,
+ "thinking_tokens": 5214
+}

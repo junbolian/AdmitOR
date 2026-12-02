@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_CPP_easy_55",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    ec = {\n        (0, 1): params[\"edge_cost_0_1\"],\n        (0, 2): params[\"edge_cost_0_2\"],\n        (1, 3): params[\"edge_cost_1_3\"],\n        (2, 6): params[\"edge_cost_2_6\"],\n        (3, 4): params[\"edge_cost_3_4\"],\n        (3, 5): params[\"edge_cost_3_5\"],\n        (3, 6): params[\"edge_cost_3_6\"],\n        (5, 6): params[\"edge_cost_5_6\"],\n    }\n    n = params[\"num_nodes\"]\n    _ = params[\"num_graph_edges\"]\n    _ = params[\"num_required_edges\"]\n    _ = params[\"garage_node\"]\n    nodes = range(n)\n    pairs = [(i, j) for i in nodes for j in nodes if i < j]\n    dead_cost = {}\n    for i, j in pairs:\n        dead_cost[(i, j)] = params[f\"deadhead_cost_{i}_{j}\"]\n    serv_deg = {v: 0 for v in nodes}\n    for i, j in ec:\n        serv_deg[i] += 1\n        serv_deg[j] += 1\n    fixed = sum(ec.values())\n    model = pyo.ConcreteModel()\n    model.y = pyo.Var(pairs, domain=pyo.NonNegativeIntegers)\n    model.mult = pyo.Var(nodes, domain=pyo.NonNegativeIntegers)\n\n    def degree_rule(mod, v):\n        inc = sum(mod.y[i, j] for (i, j) in pairs if i == v or j == v)\n        return serv_deg[v] + inc == 2 * mod.mult[v]\n\n    model.degree_con = pyo.Constraint(nodes, rule=degree_rule)\n\n    def obj_rule(mod):\n        return fixed + sum(dead_cost[i, j] * mod.y[i, j] for (i, j) in pairs)\n\n    model.objective = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 5227,
+ "output_tokens": 17391,
+ "thinking_tokens": 16779
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_QAP_easy_185",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    N = 5\n    for s in range(N):\n        params[f\"coord_x{s}\"]\n        params[f\"coord_y{s}\"]\n\n    def get_param(prefix, p, q):\n        if p == q:\n            return 0.0\n        a, b = (p, q) if p < q else (q, p)\n        return params[f\"{prefix}_{a}{b}\"]\n\n    divisions = list(range(N))\n    sites = list(range(N))\n    div_pairs = [(i, k) for i in divisions for k in divisions if i < k]\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(divisions, sites, within=pyo.Binary)\n    model.y = pyo.Var(div_pairs, sites, sites, within=pyo.NonNegativeReals)\n\n    def div_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in sites) == 1\n    model.div_assign = pyo.Constraint(divisions, rule=div_rule)\n\n    def site_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in divisions) == 1\n    model.site_assign = pyo.Constraint(sites, rule=site_rule)\n\n    def y_ub1_rule(mdl, pair, j, l):\n        i, k = pair\n        return mdl.y[pair, j, l] <= mdl.x[i, j]\n    model.y_ub1 = pyo.Constraint(div_pairs, sites, sites, rule=y_ub1_rule)\n\n    def y_ub2_rule(mdl, pair, j, l):\n        i, k = pair\n        return mdl.y[pair, j, l] <= mdl.x[k, l]\n    model.y_ub2 = pyo.Constraint(div_pairs, sites, sites, rule=y_ub2_rule)\n\n    def y_lb_rule(mdl, pair, j, l):\n        i, k = pair\n        return mdl.y[pair, j, l] >= mdl.x[i, j] + mdl.x[k, l] - 1\n    model.y_lb = pyo.Constraint(div_pairs, sites, sites, rule=y_lb_rule)\n\n    def obj_rule(mdl):\n        return sum(\n            get_param(\"flow\", i, k) * get_param(\"dist\", j, l) * mdl.y[(i, k), j, l]\n            for i, k in div_pairs\n            for j in sites\n            for l in sites\n        )\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4734,
+ "output_tokens": 7835,
+ "thinking_tokens": 7100
+}

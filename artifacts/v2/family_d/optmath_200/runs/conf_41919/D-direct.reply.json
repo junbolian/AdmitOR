@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_41919",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    min_producers = params[\"min_producers\"]\n    min_delivery = params[\"min_delivery\"]\n\n    n_prod = len(capacity)\n    n_cont = len(demand)\n\n    model = pyo.ConcreteModel()\n\n    model.producers = pyo.RangeSet(0, n_prod - 1)\n    model.contracts = pyo.RangeSet(0, n_cont - 1)\n\n    model.x = pyo.Var(model.producers, model.contracts, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(model.producers, model.contracts, domain=pyo.Binary)\n\n    def objective_rule(mdl):\n        return sum(cost[i][j] * mdl.x[i, j] for i in mdl.producers for j in mdl.contracts)\n    model.total_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def capacity_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in mdl.contracts) <= capacity[i]\n    model.capacity_limit = pyo.Constraint(model.producers, rule=capacity_rule)\n\n    def demand_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in mdl.producers) >= demand[j]\n    model.demand_limit = pyo.Constraint(model.contracts, rule=demand_rule)\n\n    def min_producers_rule(mdl, j):\n        return sum(mdl.y[i, j] for i in mdl.producers) >= min_producers[j]\n    model.min_producers_limit = pyo.Constraint(model.contracts, rule=min_producers_rule)\n\n    def min_delivery_rule(mdl, i, j):\n        return mdl.x[i, j] >= min_delivery[i] * mdl.y[i, j]\n    model.min_delivery_limit = pyo.Constraint(model.producers, model.contracts, rule=min_delivery_rule)\n\n    def link_rule(mdl, i, j):\n        return mdl.x[i, j] <= capacity[i] * mdl.y[i, j]\n    model.link_limit = pyo.Constraint(model.producers, model.contracts, rule=link_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4588,
+ "output_tokens": 15120,
+ "thinking_tokens": 14458
+}

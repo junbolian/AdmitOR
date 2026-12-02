@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MCLP_128",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    demands = params[\"demands\"]\n    coverage_radius = params[\"coverage_radius\"]\n    travel_times = params[\"travel_times\"]\n    n_comm = len(demands)\n    n_dep = len(travel_times[0])\n    model = pyo.ConcreteModel()\n    model.comm = pyo.RangeSet(0, n_comm - 1)\n    model.dep = pyo.RangeSet(0, n_dep - 1)\n    model.y = pyo.Var(model.dep, domain=pyo.Binary)\n    model.x = pyo.Var(model.comm, domain=pyo.Binary)\n\n    def cover_rule(mdl, i):\n        return mdl.x[i] <= sum(\n            mdl.y[j] for j in mdl.dep if travel_times[i][j] <= coverage_radius\n        )\n\n    model.cover_con = pyo.Constraint(model.comm, rule=cover_rule)\n    model.exact_depots = pyo.Constraint(\n        expr=sum(model.y[j] for j in model.dep) == 4\n    )\n    model.obj = pyo.Objective(\n        expr=sum(demands[i] * model.x[i] for i in model.comm),\n        sense=pyo.maximize,\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 5671,
+ "output_tokens": 2947,
+ "thinking_tokens": 2544
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_88370",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    n_participants = params[\"num_participants\"]\n    n_cars = params[\"num_cars\"]\n    participants = range(n_participants)\n    cars = range(n_cars)\n    preferences = [params[f\"preference_{i}\"] for i in participants]\n\n    model.assign = pyo.Var(participants, cars, domain=pyo.Binary)\n\n    def objective_rule(mod):\n        return sum(mod.assign[p, c] for p in participants for c in cars)\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n\n    def participant_limit(mod, p):\n        return sum(mod.assign[p, c] for c in cars) <= 1\n    model.participant_limit = pyo.Constraint(participants, rule=participant_limit)\n\n    def car_limit(mod, c):\n        return sum(mod.assign[p, c] for p in participants) <= 1\n    model.car_limit = pyo.Constraint(cars, rule=car_limit)\n\n    def preference_limit(mod, p, c):\n        return mod.assign[p, c] <= preferences[p][c]\n    model.preference_limit = pyo.Constraint(participants, cars, rule=preference_limit)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4478,
+ "output_tokens": 2870,
+ "thinking_tokens": 2477
+}

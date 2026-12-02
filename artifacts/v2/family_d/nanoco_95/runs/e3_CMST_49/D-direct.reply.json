@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_CMST_49",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    max_q = params[\"max_turbines_per_feeder\"]\n    cost = params[\"cable_cost_matrix\"]\n    _coords = params[\"node_coordinates\"]\n    nodes = list(range(16))\n    turbines = list(range(1, 16))\n    arcs = [(i, j) for i in nodes for j in turbines if i != j]\n    model = pyo.ConcreteModel()\n    model.ARCS = pyo.Set(initialize=arcs, dimen=2)\n    model.x = pyo.Var(model.ARCS, domain=pyo.Binary)\n    model.f = pyo.Var(model.ARCS, domain=pyo.NonNegativeReals)\n    M = 15\n\n    def one_parent_rule(m, j):\n        return sum(m.x[i, j] for i in nodes if i != j) == 1\n    model.one_parent = pyo.Constraint(turbines, rule=one_parent_rule)\n\n    def flow_bal_rule(m, j):\n        inflow = sum(m.f[i, j] for i in nodes if i != j)\n        outflow = sum(m.f[j, k] for k in turbines if k != j)\n        return inflow - outflow == 1\n    model.flow_bal = pyo.Constraint(turbines, rule=flow_bal_rule)\n\n    def root_flow_rule(m):\n        return sum(m.f[0, k] for k in turbines) == 15\n    model.root_flow = pyo.Constraint(rule=root_flow_rule)\n\n    def link_rule(m, i, j):\n        return m.f[i, j] <= M * m.x[i, j]\n    model.link = pyo.Constraint(model.ARCS, rule=link_rule)\n\n    def cap_rule(m, j):\n        return m.f[0, j] <= max_q\n    model.capacity = pyo.Constraint(turbines, rule=cap_rule)\n\n    def obj_rule(m):\n        return sum(cost[i][j] * m.x[i, j] for (i, j) in arcs)\n    model.objective = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4992,
+ "output_tokens": 9817,
+ "thinking_tokens": 9189
+}

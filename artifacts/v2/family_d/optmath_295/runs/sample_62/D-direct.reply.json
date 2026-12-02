@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_62",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_cost = params[\"fixed_cost\"]\n    variable_cost = params[\"variable_cost\"]\n    min_production = params[\"min_production\"]\n    max_production = params[\"max_production\"]\n    demand = params[\"demand\"]\n\n    F = range(6)\n    T = range(5)\n\n    model = pyo.ConcreteModel()\n    model.run = pyo.Var(F, T, domain=pyo.Binary)\n    model.prod = pyo.Var(F, T, domain=pyo.NonNegativeReals)\n\n    model.obj = pyo.Objective(\n        expr=sum(\n            fixed_cost[f] * model.run[f, t] + variable_cost[f] * model.prod[f, t]\n            for f in F for t in T\n        ),\n        sense=pyo.minimize,\n    )\n\n    model.prod_bounds = pyo.ConstraintList()\n    for f in F:\n        for t in T:\n            model.prod_bounds.add(\n                model.prod[f, t] >= min_production[f] * model.run[f, t]\n            )\n            model.prod_bounds.add(\n                model.prod[f, t] <= max_production[f] * model.run[f, t]\n            )\n\n    model.meet_demand = pyo.ConstraintList()\n    for t in T:\n        model.meet_demand.add(sum(model.prod[f, t] for f in F) >= demand[t])\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4451,
+ "output_tokens": 3428,
+ "thinking_tokens": 2992
+}

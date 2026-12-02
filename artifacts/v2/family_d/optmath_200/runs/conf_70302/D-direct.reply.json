@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_70302",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacity = params[\"capacity\"]\n    contract_demand = params[\"contract_demand\"]\n    min_delivery = params[\"min_delivery\"]\n    cost = params[\"cost\"]\n    n_producers = len(capacity)\n    n_contracts = len(contract_demand)\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_producers - 1)\n    model.J = pyo.RangeSet(0, n_contracts - 1)\n\n    model.x = pyo.Var(model.I, model.J, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(model.I, model.J, domain=pyo.Binary)\n\n    model.capacity_con = pyo.Constraint(\n        model.I,\n        rule=lambda m, i: sum(m.x[i, j] for j in m.J) <= capacity[i],\n    )\n    model.demand_con = pyo.Constraint(\n        model.J,\n        rule=lambda m, j: sum(m.x[i, j] for i in m.I) >= contract_demand[j],\n    )\n    model.at_least_two = pyo.Constraint(\n        model.J,\n        rule=lambda m, j: sum(m.y[i, j] for i in m.I) >= 2,\n    )\n    model.min_del_con = pyo.Constraint(\n        model.I,\n        model.J,\n        rule=lambda m, i, j: m.x[i, j] >= min_delivery[i] * m.y[i, j],\n    )\n    model.link_con = pyo.Constraint(\n        model.I,\n        model.J,\n        rule=lambda m, i, j: m.x[i, j] <= capacity[i] * m.y[i, j],\n    )\n\n    model.obj = pyo.Objective(\n        expr=sum(cost[i][j] * model.x[i, j] for i in model.I for j in model.J),\n        sense=pyo.minimize,\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4216,
+ "output_tokens": 4193,
+ "thinking_tokens": 3606
+}

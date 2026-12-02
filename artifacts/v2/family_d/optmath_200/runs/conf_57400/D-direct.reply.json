@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_57400",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    cities = [0, 1, 2]\n    products = [0, 1]\n    arcs = [(i, j) for i in cities for j in cities if i != j]\n    model.ARCS = pyo.Set(initialize=arcs, dimen=2)\n    model.ship = pyo.Var(model.ARCS, products, domain=pyo.NonNegativeReals)\n\n    shipping_cost = params[\"shipping_cost\"]\n\n    def obj_rule(m):\n        return shipping_cost * sum(m.ship[i, j, p] for (i, j) in arcs for p in products)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    net = {}\n    net[0, 0] = params[\"net_demand_prod0_city0\"]\n    net[0, 1] = -params[\"net_supply_prod1_city0\"]\n    net[1, 0] = params[\"net_demand_prod0_city1\"]\n    net[1, 1] = params[\"net_demand_prod1_city1\"]\n    net[2, 0] = -params[\"net_supply_prod0_city2\"]\n    net[2, 1] = params[\"net_demand_prod1_city2\"]\n\n    def balance_rule(m, c, p):\n        inflow = sum(m.ship[i, c, p] for i in cities if i != c)\n        outflow = sum(m.ship[c, j, p] for j in cities if j != c)\n        return inflow - outflow == net[c, p]\n\n    model.balance = pyo.Constraint(cities, products, rule=balance_rule)\n\n    joint_cap = params[\"joint_capacity\"]\n\n    def joint_rule(m, i, j):\n        return sum(m.ship[i, j, p] for p in products) <= joint_cap\n\n    model.joint_cap_con = pyo.Constraint(model.ARCS, rule=joint_rule)\n\n    cap = {}\n    cap[0, 1, 0] = params[\"prod_cap_01_p0\"]\n    cap[0, 1, 1] = params[\"prod_cap_01_p1\"]\n    cap[0, 2, 0] = params[\"prod_cap_02_p0\"]\n    cap[0, 2, 1] = params[\"prod_cap_02_p1\"]\n    cap[1, 0, 0] = params[\"prod_cap_10_p0\"]\n    cap[1, 0, 1] = params[\"prod_cap_10_p1\"]\n    cap[1, 2, 0] = params[\"prod_cap_12_p0\"]\n    cap[1, 2, 1] = params[\"prod_cap_12_p1\"]\n    cap[2, 0, 0] = params[\"prod_cap_20_p0\"]\n    cap[2, 0, 1] = params[\"prod_cap_20_p1\"]\n    cap[2, 1, 0] = params[\"prod_cap_21_p0\"]\n    cap[2, 1, 1] = params[\"prod_cap_21_p1\"]\n\n    def prodcap_rule(m, i, j, p):\n        return m.ship[i, j, p] <= cap[i, j, p]\n\n    model.prod_cap_con = pyo.Constraint(model.ARCS, products, rule=prodcap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5048,
+ "output_tokens": 7788,
+ "thinking_tokens": 6852
+}

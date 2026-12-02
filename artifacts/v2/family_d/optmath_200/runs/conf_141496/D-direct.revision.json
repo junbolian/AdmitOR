@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_141496",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    n_proj = int(params[\"num_projects\"])\n    n_teams = int(params[\"num_teams\"])\n    cap = float(params[\"team_capacity\"])\n    w = [float(params[f\"project_workload_{i}\"]) for i in range(n_proj)]\n    model.projects = pyo.RangeSet(0, n_proj - 1)\n    model.teams = pyo.RangeSet(0, n_teams - 1)\n    model.assign = pyo.Var(model.projects, model.teams, domain=pyo.Binary)\n    model.team_on = pyo.Var(model.teams, domain=pyo.Binary)\n\n    def one_team_rule(mdl, p):\n        return sum(mdl.assign[p, t] for t in mdl.teams) == 1\n    model.one_team = pyo.Constraint(model.projects, rule=one_team_rule)\n\n    def capacity_rule(mdl, t):\n        return sum(w[p] * mdl.assign[p, t] for p in mdl.projects) <= cap * mdl.team_on[t]\n    model.capacity = pyo.Constraint(model.teams, rule=capacity_rule)\n\n    model.obj = pyo.Objective(expr=sum(model.team_on[t] for t in model.teams), sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4817,
+ "output_tokens": 889,
+ "thinking_tokens": 466
+}

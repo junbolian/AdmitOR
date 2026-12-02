@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_ARP_easy_8",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport itertools\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    dist = params[\"distance_matrix\"]\n    mand_segs = params[\"mandatory_segments\"]\n    num_nodes = params[\"num_nodes\"]\n    num_mandatory_segments = params[\"num_mandatory_segments\"]\n    num_vehicles = params[\"num_vehicles\"]\n    depot = params[\"depot\"]\n\n    if num_vehicles < 1 or num_mandatory_segments != len(mand_segs) or not (0 <= depot < num_nodes):\n        return {\"objective\": None, \"status\": \"invalid\"}\n\n    model = pyo.ConcreteModel()\n    nodes = list(range(num_nodes))\n    nodes_bal = [i for i in nodes if i != depot]\n    edges = [(i, j) for i in nodes for j in nodes if i < j]\n\n    model.x = pyo.Var(edges, domain=pyo.NonNegativeIntegers)\n    model.z = pyo.Var(nodes_bal, domain=pyo.NonNegativeIntegers)\n\n    model.obj = pyo.Objective(\n        expr=sum(model.x[i, j] * dist[i][j] for (i, j) in edges),\n        sense=pyo.minimize,\n    )\n\n    model.mandatory_cover = pyo.ConstraintList()\n    for seg in mand_segs:\n        a = min(int(seg[0]), int(seg[1]))\n        b = max(int(seg[0]), int(seg[1]))\n        model.mandatory_cover.add(model.x[a, b] >= 1)\n\n    def degree_rule(mdl, i):\n        incident = sum(mdl.x[i, j] for j in nodes if j > i) + sum(\n            mdl.x[j, i] for j in nodes if j < i\n        )\n        return incident == 2 * mdl.z[i]\n\n    model.even_degree = pyo.Constraint(nodes_bal, rule=degree_rule)\n\n    model.connectivity = pyo.ConstraintList()\n    for r in range(1, num_nodes):\n        for subset in itertools.combinations(nodes, r):\n            S = set(subset)\n            cut_expr = sum(\n                model.x[i, j] for (i, j) in edges if (i in S) != (j in S)\n            )\n            model.connectivity.add(cut_expr >= 1)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4322,
+ "output_tokens": 20887,
+ "thinking_tokens": 20248
+}

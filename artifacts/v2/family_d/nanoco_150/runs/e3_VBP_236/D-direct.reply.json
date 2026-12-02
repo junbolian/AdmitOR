@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_VBP_236",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cpu_cap = params[\"cpu_capacity\"]\n    mem_cap = params[\"mem_capacity\"]\n    cpu_dem = params[\"cpu_demand\"]\n    mem_dem = params[\"mem_demand\"]\n\n    model = pyo.ConcreteModel()\n    model.V = pyo.RangeSet(0, 9)\n    model.S = pyo.RangeSet(0, 9)\n\n    model.x = pyo.Var(model.V, model.S, domain=pyo.Binary)\n    model.y = pyo.Var(model.S, domain=pyo.Binary)\n\n    def assign_rule(mod, v):\n        return sum(mod.x[v, s] for s in mod.S) == 1\n    model.assign_con = pyo.Constraint(model.V, rule=assign_rule)\n\n    def cpu_rule(mod, s):\n        return sum(cpu_dem[v] * mod.x[v, s] for v in mod.V) <= cpu_cap * mod.y[s]\n    model.cpu_con = pyo.Constraint(model.S, rule=cpu_rule)\n\n    def mem_rule(mod, s):\n        return sum(mem_dem[v] * mod.x[v, s] for v in mod.V) <= mem_cap * mod.y[s]\n    model.mem_con = pyo.Constraint(model.S, rule=mem_rule)\n\n    model.obj = pyo.Objective(expr=sum(model.y[s] for s in model.S), sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4112,
+ "output_tokens": 5118,
+ "thinking_tokens": 4654
+}

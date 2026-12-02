@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_298",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    arcs = [(0, j) for j in range(1, 10)] + [(1, j) for j in [0, 2, 3, 4, 5, 6, 7, 8, 9]]\n    costs = {}\n    for j in range(1, 10):\n        costs[(0, j)] = params[f\"cost_0_{j}\"]\n    for j in [0, 2, 3, 4, 5, 6, 7, 8, 9]:\n        costs[(1, j)] = params[f\"cost_1_{j}\"]\n    model.x = pyo.Var(arcs, domain=pyo.Binary)\n    model.total_cost = pyo.Objective(\n        expr=sum(costs[arc] * model.x[arc] for arc in arcs),\n        sense=pyo.minimize\n    )\n    model.supply_con = pyo.Constraint(\n        expr=sum(model.x[(0, j)] for j in range(1, 10)) == params[\"supply_node0\"]\n    )\n    model.demand_con = pyo.Constraint(\n        expr=model.x[(0, 9)] + model.x[(1, 9)] == params[\"demand_node9\"]\n    )\n    def cons_rule(m, k):\n        if k == 1:\n            return m.x[(0, 1)] == sum(m.x[(1, j)] for j in [0, 2, 3, 4, 5, 6, 7, 8, 9])\n        else:\n            return m.x[(0, k)] + m.x[(1, k)] == 0\n    model.conservation = pyo.Constraint(range(1, 9), rule=cons_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4901,
+ "output_tokens": 12883,
+ "thinking_tokens": 12357
+}

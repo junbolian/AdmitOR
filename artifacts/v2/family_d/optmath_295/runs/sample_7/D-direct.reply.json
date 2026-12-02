@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_7",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    transport_cost = params[\"transport_cost\"]\n    node_net_demand = params[\"node_net_demand\"]\n    node_capacity = params[\"node_capacity\"]\n    link_capacity = params[\"link_capacity\"]\n\n    nodes = list(range(7))\n    arcs = [(i, j) for i in nodes for j in nodes if i != j]\n    cost = {arcs[k]: transport_cost[k] for k in range(len(arcs))}\n    lcap = {arcs[k]: link_capacity[k] for k in range(len(arcs))}\n\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(arcs, domain=pyo.NonNegativeReals)\n\n    model.total_cost = pyo.Objective(\n        expr=sum(cost[a] * model.flow[a] for a in arcs),\n        sense=pyo.minimize,\n    )\n\n    def balance_rule(m, k):\n        inflow = sum(m.flow[i, k] for i in nodes if i != k)\n        outflow = sum(m.flow[k, j] for j in nodes if j != k)\n        return inflow - outflow == node_net_demand[k]\n\n    model.balance = pyo.Constraint(nodes, rule=balance_rule)\n\n    def receive_rule(m, k):\n        return sum(m.flow[i, k] for i in nodes if i != k) <= node_capacity[k]\n\n    model.receive_limit = pyo.Constraint(nodes, rule=receive_rule)\n\n    def link_rule(m, i, j):\n        return m.flow[i, j] <= lcap[i, j]\n\n    model.link_limit = pyo.Constraint(arcs, rule=link_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 5155,
+ "output_tokens": 3286,
+ "thinking_tokens": 2779
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_20",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    P = range(7)\n    C = range(7)\n    pref = [\n        params[\"preference_P0\"],\n        params[\"preference_P1\"],\n        params[\"preference_P2\"],\n        params[\"preference_P3\"],\n        params[\"preference_P4\"],\n        params[\"preference_P5\"],\n        params[\"preference_P6\"],\n    ]\n    model.x = pyo.Var(P, C, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(model.x[p, c] for p in P for c in C),\n        sense=pyo.maximize,\n    )\n    model.pref_con = pyo.Constraint(\n        P, C, rule=lambda m, p, c: m.x[p, c] <= pref[p][c]\n    )\n    model.part_con = pyo.Constraint(\n        P, rule=lambda m, p: sum(m.x[p, c] for c in C) <= 1\n    )\n    model.car_con = pyo.Constraint(\n        C, rule=lambda m, c: sum(m.x[p, c] for p in P) <= 1\n    )\n    Highs().solve(model)\n    obj_val = float(pyo.value(model.obj))\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4710,
+ "output_tokens": 2097,
+ "thinking_tokens": 1733
+}

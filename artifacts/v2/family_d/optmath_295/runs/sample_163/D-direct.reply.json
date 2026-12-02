@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_163",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    nodes = [0, 1, 2, 3, 4]\n    model.x = pyo.Var(nodes, within=pyo.Binary)\n    pair_list = [(i, j) for i in nodes for j in nodes if i != j]\n    model.pairs = pyo.Set(initialize=pair_list, dimen=2)\n    model.z = pyo.Var(model.pairs, within=pyo.NonNegativeReals)\n\n    benef = {}\n    benef[(0, 1)] = params[\"coverage_benefit_01\"]\n    benef[(0, 2)] = params[\"coverage_benefit_02\"]\n    benef[(0, 3)] = params[\"coverage_benefit_03\"]\n    benef[(0, 4)] = params[\"coverage_benefit_04\"]\n    benef[(1, 0)] = params[\"coverage_benefit_10\"]\n    benef[(1, 2)] = params[\"coverage_benefit_12\"]\n    benef[(1, 3)] = params[\"coverage_benefit_13\"]\n    benef[(1, 4)] = params[\"coverage_benefit_14\"]\n    benef[(2, 0)] = params[\"coverage_benefit_20\"]\n    benef[(2, 1)] = params[\"coverage_benefit_21\"]\n    benef[(2, 3)] = params[\"coverage_benefit_23\"]\n    benef[(2, 4)] = params[\"coverage_benefit_24\"]\n    benef[(3, 0)] = params[\"coverage_benefit_30\"]\n    benef[(3, 1)] = params[\"coverage_benefit_31\"]\n    benef[(3, 2)] = params[\"coverage_benefit_32\"]\n    benef[(3, 4)] = params[\"coverage_benefit_34\"]\n    benef[(4, 0)] = params[\"coverage_benefit_40\"]\n    benef[(4, 1)] = params[\"coverage_benefit_41\"]\n    benef[(4, 2)] = params[\"coverage_benefit_42\"]\n    benef[(4, 3)] = params[\"coverage_benefit_43\"]\n\n    model.total_coverage = pyo.Objective(\n        expr=sum(benef[i, j] * model.z[i, j] for (i, j) in pair_list),\n        sense=pyo.maximize\n    )\n\n    def z_le_xi_rule(m, i, j):\n        return m.z[i, j] <= m.x[i]\n    model.z_le_xi = pyo.Constraint(model.pairs, rule=z_le_xi_rule)\n\n    def z_le_xj_rule(m, i, j):\n        return m.z[i, j] <= m.x[j]\n    model.z_le_xj = pyo.Constraint(model.pairs, rule=z_le_xj_rule)\n\n    def z_ge_rule(m, i, j):\n        return m.z[i, j] >= m.x[i] + m.x[j] - 1\n    model.z_ge = pyo.Constraint(model.pairs, rule=z_ge_rule)\n\n    model.exact_number = pyo.Constraint(\n        expr=sum(model.x[n] for n in nodes) == params[\"num_centers_to_select\"]\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_coverage))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4758,
+ "output_tokens": 26347,
+ "thinking_tokens": 25481
+}

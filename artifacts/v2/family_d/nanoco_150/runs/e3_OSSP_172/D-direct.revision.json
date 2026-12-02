@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_OSSP_172",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n\n    jobs = [0, 1, 2]\n    stations = [0, 1, 2]\n    p = {\n        (0, 0): params[\"duration_P0_S0\"],\n        (0, 1): params[\"duration_P0_S1\"],\n        (0, 2): params[\"duration_P0_S2\"],\n        (1, 0): params[\"duration_P1_S0\"],\n        (1, 1): params[\"duration_P1_S1\"],\n        (1, 2): params[\"duration_P1_S2\"],\n        (2, 0): params[\"duration_P2_S0\"],\n        (2, 1): params[\"duration_P2_S1\"],\n        (2, 2): params[\"duration_P2_S2\"],\n    }\n    big_m = sum(p.values())\n\n    model.start = pyo.Var(jobs, stations, domain=pyo.NonNegativeReals)\n    model.makespan = pyo.Var(domain=pyo.NonNegativeReals)\n\n    def makespan_rule(mod, j, s):\n        return mod.makespan >= mod.start[j, s] + p[j, s]\n    model.makespan_con = pyo.Constraint(jobs, stations, rule=makespan_rule)\n\n    pair_list = [(0, 1), (0, 2), (1, 2)]\n    model.pairs = pyo.Set(initialize=pair_list, dimen=1)\n\n    model.job_prec = pyo.Var(jobs, model.pairs, domain=pyo.Binary)\n\n    def job_seq_fwd(mod, j, pair):\n        a, b = pair\n        return mod.start[j, a] + p[j, a] <= mod.start[j, b] + big_m * (1 - mod.job_prec[j, pair])\n    model.job_seq_fwd_con = pyo.Constraint(jobs, model.pairs, rule=job_seq_fwd)\n\n    def job_seq_bwd(mod, j, pair):\n        a, b = pair\n        return mod.start[j, b] + p[j, b] <= mod.start[j, a] + big_m * mod.job_prec[j, pair]\n    model.job_seq_bwd_con = pyo.Constraint(jobs, model.pairs, rule=job_seq_bwd)\n\n    model.station_prec = pyo.Var(stations, model.pairs, domain=pyo.Binary)\n\n    def station_seq_fwd(mod, s, pair):\n        a, b = pair\n        return mod.start[a, s] + p[a, s] <= mod.start[b, s] + big_m * (1 - mod.station_prec[s, pair])\n    model.station_seq_fwd_con = pyo.Constraint(stations, model.pairs, rule=station_seq_fwd)\n\n    def station_seq_bwd(mod, s, pair):\n        a, b = pair\n        return mod.start[b, s] + p[b, s] <= mod.start[a, s] + big_m * mod.station_prec[s, pair]\n    model.station_seq_bwd_con = pyo.Constraint(stations, model.pairs, rule=station_seq_bwd)\n\n    model.obj = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5171,
+ "output_tokens": 4390,
+ "thinking_tokens": 3479
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_94944",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    link_capacity = params[\"link_capacity\"]\n\n    model = pyo.ConcreteModel()\n\n    W = range(5)\n    S = range(6)\n    P = range(2)\n\n    model.x = pyo.Var(W, S, P, domain=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(cost[p][w][s] * m.x[w, s, p] for w in W for s in S for p in P)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def supply_rule(m, w, p):\n        return sum(m.x[w, s, p] for s in S) <= supply[w][p]\n\n    model.supply_con = pyo.Constraint(W, P, rule=supply_rule)\n\n    def demand_rule(m, s, p):\n        return sum(m.x[w, s, p] for w in W) >= demand[s][p]\n\n    model.demand_con = pyo.Constraint(S, P, rule=demand_rule)\n\n    def cap_rule(m, w, s):\n        return sum(m.x[w, s, p] for p in P) <= link_capacity[w][s]\n\n    model.cap_con = pyo.Constraint(W, S, rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5468,
+ "output_tokens": 3602,
+ "thinking_tokens": 3153
+}

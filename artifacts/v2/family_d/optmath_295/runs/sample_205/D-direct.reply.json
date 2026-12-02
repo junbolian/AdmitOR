@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_205",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    model.x01 = pyo.Var(domain=pyo.Binary)\n    model.x02 = pyo.Var(domain=pyo.Binary)\n    model.x10 = pyo.Var(domain=pyo.Binary)\n    model.x12 = pyo.Var(domain=pyo.Binary)\n    model.x20 = pyo.Var(domain=pyo.Binary)\n    model.x21 = pyo.Var(domain=pyo.Binary)\n    model.u1 = pyo.Var(bounds=(params[\"position_lb_city1\"], params[\"position_ub_city1\"]))\n    model.u2 = pyo.Var(bounds=(params[\"position_lb_city2\"], params[\"position_ub_city2\"]))\n    model.obj = pyo.Objective(\n        expr=(\n            params[\"cost_0_1\"] * model.x01\n            + params[\"cost_0_2\"] * model.x02\n            + params[\"cost_1_0\"] * model.x10\n            + params[\"cost_1_2\"] * model.x12\n            + params[\"cost_2_0\"] * model.x20\n            + params[\"cost_2_1\"] * model.x21\n        ),\n        sense=pyo.minimize,\n    )\n    model.out0 = pyo.Constraint(expr=model.x01 + model.x02 == 1)\n    model.out1 = pyo.Constraint(expr=model.x10 + model.x12 == 1)\n    model.out2 = pyo.Constraint(expr=model.x20 + model.x21 == 1)\n    model.in0 = pyo.Constraint(expr=model.x10 + model.x20 == 1)\n    model.in1 = pyo.Constraint(expr=model.x01 + model.x21 == 1)\n    model.in2 = pyo.Constraint(expr=model.x02 + model.x12 == 1)\n    eps = 1e-5\n    big12 = params[\"position_ub_city1\"] - params[\"position_lb_city2\"] + eps\n    big21 = params[\"position_ub_city2\"] - params[\"position_lb_city1\"] + eps\n    model.sec12 = pyo.Constraint(\n        expr=model.u1 - model.u2 <= -eps + big12 * (1 - model.x12)\n    )\n    model.sec21 = pyo.Constraint(\n        expr=model.u2 - model.u1 <= -eps + big21 * (1 - model.x21)\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4244,
+ "output_tokens": 7553,
+ "thinking_tokens": 6857
+}

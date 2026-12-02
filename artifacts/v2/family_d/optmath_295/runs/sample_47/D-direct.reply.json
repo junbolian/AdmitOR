@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_47",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    expected_returns = params[\"expected_returns\"]\n    min_return = params[\"min_return\"]\n    sum_allocation = params[\"sum_allocation\"]\n    max_weight = params[\"max_weight\"]\n    variances = params[\"variances\"]\n    covariances = params[\"covariances\"]\n\n    model = pyo.ConcreteModel()\n    assets = range(4)\n    model.w = pyo.Var(assets, bounds=(0, max_weight))\n\n    cov = [[0.0] * 4 for _ in range(4)]\n    for i in assets:\n        cov[i][i] = variances[i]\n    pairs = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]\n    for k, (i, j) in enumerate(pairs):\n        cov[i][j] = covariances[k]\n        cov[j][i] = covariances[k]\n\n    def port_var(m):\n        return sum(m.w[i] * m.w[j] * cov[i][j] for i in assets for j in assets)\n\n    model.obj = pyo.Objective(rule=port_var, sense=pyo.minimize)\n\n    def ret_con(m):\n        return sum(m.w[i] * expected_returns[i] for i in assets) >= min_return\n\n    model.min_return_con = pyo.Constraint(rule=ret_con)\n\n    def alloc_con(m):\n        return sum(m.w[i] for i in assets) == sum_allocation\n\n    model.sum_alloc_con = pyo.Constraint(rule=alloc_con)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4040,
+ "output_tokens": 3680,
+ "thinking_tokens": 3187
+}

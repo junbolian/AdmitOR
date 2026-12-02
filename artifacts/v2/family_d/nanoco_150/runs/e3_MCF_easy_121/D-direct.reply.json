@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MCF_easy_121",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supplies = params[\"supplies\"]\n    coordinates = params[\"coordinates\"]\n    arc_costs = params[\"arc_costs\"]\n    arc_capacities = params[\"arc_capacities\"]\n    arcs = [(0, 2), (0, 3), (1, 2), (1, 3), (2, 4), (2, 5), (3, 4), (3, 5), (0, 4), (0, 5), (1, 4), (1, 5)]\n    n_arcs = len(arcs)\n    nodes = range(6)\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(range(n_arcs), domain=pyo.NonNegativeReals)\n    def objective_rule(mdl):\n        return sum(arc_costs[k] * mdl.flow[k] for k in range(n_arcs))\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n    def capacity_rule(mdl, k):\n        return mdl.flow[k] <= arc_capacities[k]\n    model.capacity = pyo.Constraint(range(n_arcs), rule=capacity_rule)\n    def balance_rule(mdl, i):\n        out_flow = sum(mdl.flow[k] for k in range(n_arcs) if arcs[k][0] == i)\n        in_flow = sum(mdl.flow[k] for k in range(n_arcs) if arcs[k][1] == i)\n        return out_flow - in_flow == supplies[i]\n    model.balance = pyo.Constraint(nodes, rule=balance_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4248,
+ "output_tokens": 4739,
+ "thinking_tokens": 4253
+}

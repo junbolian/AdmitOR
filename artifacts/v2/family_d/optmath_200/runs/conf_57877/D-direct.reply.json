@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_57877",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    costs = params[\"costs\"]\n    nutrient_min = params[\"nutrient_min\"]\n    nutrient_max = params[\"nutrient_max\"]\n    nutrient_coeffs = params[\"nutrient_coeffs\"]\n    num_foods = int(params[\"num_foods\"])\n    num_nutrients = int(params[\"num_nutrients\"])\n\n    model = pyo.ConcreteModel()\n    model.F = pyo.RangeSet(0, num_foods - 1)\n    model.N = pyo.RangeSet(0, num_nutrients - 1)\n    model.qty = pyo.Var(model.F, domain=pyo.NonNegativeReals)\n\n    model.total_cost = pyo.Objective(\n        expr=sum(costs[f] * model.qty[f] for f in model.F),\n        sense=pyo.minimize,\n    )\n\n    def min_nut_rule(mdl, n):\n        return sum(nutrient_coeffs[n][f] * mdl.qty[f] for f in mdl.F) >= nutrient_min[n]\n\n    def max_nut_rule(mdl, n):\n        return sum(nutrient_coeffs[n][f] * mdl.qty[f] for f in mdl.F) <= nutrient_max[n]\n\n    model.min_nut = pyo.Constraint(model.N, rule=min_nut_rule)\n    model.max_nut = pyo.Constraint(model.N, rule=max_nut_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 6983,
+ "output_tokens": 2837,
+ "thinking_tokens": 2391
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MMCF_easy_160",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    arc_capacities = list(params[\"arc_capacities\"])\n    arc_unit_costs = list(params[\"arc_unit_costs\"])\n    commodity_supplies = list(params[\"commodity_supplies\"])\n    node_coordinates_x = list(params[\"node_coordinates_x\"])\n    node_coordinates_y = list(params[\"node_coordinates_y\"])\n\n    arcs = [\n        (0, 1), (1, 0), (0, 3), (3, 0), (0, 5), (5, 0),\n        (1, 2), (2, 1), (1, 7), (7, 1), (2, 3), (3, 2),\n        (2, 6), (6, 2), (2, 7), (7, 2), (3, 4), (4, 3),\n        (4, 5), (5, 4), (4, 6), (6, 4), (5, 6), (6, 5),\n        (6, 7), (7, 6), (7, 8), (8, 7)\n    ]\n    num_arcs = 28\n    num_nodes = 9\n    num_commodities = 2\n    sources = [3, 6]\n    sinks = [2, 1]\n\n    model = pyo.ConcreteModel()\n    model.commodities = pyo.RangeSet(0, num_commodities - 1)\n    model.arc_idx = pyo.RangeSet(0, num_arcs - 1)\n    model.nodes = pyo.RangeSet(0, num_nodes - 1)\n\n    model.flow = pyo.Var(model.commodities, model.arc_idx, domain=pyo.NonNegativeReals)\n    model.max_util = pyo.Var(domain=pyo.NonNegativeReals)\n    model.objective = pyo.Objective(expr=model.max_util, sense=pyo.minimize)\n\n    def capacity_rule(m, a):\n        return sum(m.flow[k, a] for k in m.commodities) <= arc_capacities[a]\n    model.capacity_con = pyo.Constraint(model.arc_idx, rule=capacity_rule)\n\n    def util_rule(m, a):\n        return sum(m.flow[k, a] for k in m.commodities) <= model.max_util * arc_capacities[a]\n    model.util_con = pyo.Constraint(model.arc_idx, rule=util_rule)\n\n    def balance_rule(m, k, n):\n        outflow = sum(m.flow[k, a] for a in m.arc_idx if arcs[a][0] == n)\n        inflow = sum(m.flow[k, a] for a in m.arc_idx if arcs[a][1] == n)\n        net = outflow - inflow\n        if n == sources[k]:\n            return net == commodity_supplies[k]\n        elif n == sinks[k]:\n            return net == -commodity_supplies[k]\n        else:\n            return net == 0\n    model.balance_con = pyo.Constraint(model.commodities, model.nodes, rule=balance_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4977,
+ "output_tokens": 9363,
+ "thinking_tokens": 8509
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_100",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    I = range(5)\n    J = range(6)\n    model.x = pyo.Var(I, J, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(I, J, domain=pyo.Binary)\n\n    def obj_rule(mod):\n        return sum(params[\"cost\"][i][j] * mod.x[i, j] for i in I for j in J)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cap_rule(mod, i):\n        return sum(mod.x[i, j] for j in J) <= params[\"capacity\"][i]\n    model.cap = pyo.Constraint(I, rule=cap_rule)\n\n    def dem_rule(mod, j):\n        return sum(mod.x[i, j] for i in I) >= params[\"demand\"][j]\n    model.dem = pyo.Constraint(J, rule=dem_rule)\n\n    def min_cont_rule(mod, j):\n        return sum(mod.y[i, j] for i in I) >= params[\"min_contributors\"][j]\n    model.min_cont = pyo.Constraint(J, rule=min_cont_rule)\n\n    def link_lb_rule(mod, i, j):\n        return mod.x[i, j] >= params[\"min_delivery\"][i] * mod.y[i, j]\n    model.link_lb = pyo.Constraint(I, J, rule=link_lb_rule)\n\n    def link_ub_rule(mod, i, j):\n        return mod.x[i, j] <= params[\"capacity\"][i] * mod.y[i, j]\n    model.link_ub = pyo.Constraint(I, J, rule=link_ub_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4652,
+ "output_tokens": 9188,
+ "thinking_tokens": 8655
+}

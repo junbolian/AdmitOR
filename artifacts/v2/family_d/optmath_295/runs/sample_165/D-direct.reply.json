@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_165",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    n_participants = int(params[\"participant_count\"])\n    n_cars = int(params[\"car_count\"])\n    participants = range(n_participants)\n    cars = range(n_cars)\n\n    p0_c1 = params[\"participant_0_pref_car_1\"]\n    p1_c5 = params[\"participant_1_pref_car_5\"]\n    p2_c3 = params[\"participant_2_pref_car_3\"]\n    p4_c1 = params[\"participant_4_pref_car_1\"]\n    p4_c4 = params[\"participant_4_pref_car_4\"]\n    p4_c5 = params[\"participant_4_pref_car_5\"]\n    p5_c4 = params[\"participant_5_pref_car_4\"]\n\n    preference = {(p, c): 0 for p in participants for c in cars}\n    if 0 < n_participants and 1 < n_cars:\n        preference[0, 1] = p0_c1\n    if 1 < n_participants and 5 < n_cars:\n        preference[1, 5] = p1_c5\n    if 2 < n_participants and 3 < n_cars:\n        preference[2, 3] = p2_c3\n    if 4 < n_participants and 1 < n_cars:\n        preference[4, 1] = p4_c1\n    if 4 < n_participants and 4 < n_cars:\n        preference[4, 4] = p4_c4\n    if 4 < n_participants and 5 < n_cars:\n        preference[4, 5] = p4_c5\n    if 5 < n_participants and 4 < n_cars:\n        preference[5, 4] = p5_c4\n\n    model.assign = pyo.Var(participants, cars, domain=pyo.Binary)\n\n    def objective_rule(m):\n        return sum(m.assign[p, c] for p in participants for c in cars)\n\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n\n    def participant_limit(m, p):\n        return sum(m.assign[p, c] for c in cars) <= 1\n\n    model.participant_limit = pyo.Constraint(participants, rule=participant_limit)\n\n    def car_limit(m, c):\n        return sum(m.assign[p, c] for p in participants) <= 1\n\n    model.car_limit = pyo.Constraint(cars, rule=car_limit)\n\n    def preference_limit(m, p, c):\n        return m.assign[p, c] <= preference[p, c]\n\n    model.preference_limit = pyo.Constraint(participants, cars, rule=preference_limit)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4370,
+ "output_tokens": 3858,
+ "thinking_tokens": 3103
+}

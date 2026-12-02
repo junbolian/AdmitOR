@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_8427",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply_p0 = params[\"supply_p0_origins\"]\n    supply_p1 = params[\"supply_p1_origins\"]\n    demand_p0 = params[\"demand_p0_dests\"]\n    demand_p1 = params[\"demand_p1_dests\"]\n    cost_p0 = params[\"cost_p0\"]\n    cost_p1 = params[\"cost_p1\"]\n    capacity = params[\"capacity\"]\n\n    origins = range(6)\n    dests = range(6)\n\n    model = pyo.ConcreteModel()\n\n    model.x0 = pyo.Var(origins, dests, domain=pyo.NonNegativeReals)\n    model.x1 = pyo.Var(origins, dests, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mod):\n        return sum(\n            cost_p0[i][j] * mod.x0[i, j] + cost_p1[i][j] * mod.x1[i, j]\n            for i in origins\n            for j in dests\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def supply0_rule(mod, i):\n        return sum(mod.x0[i, j] for j in dests) == supply_p0[i]\n\n    model.supply0 = pyo.Constraint(origins, rule=supply0_rule)\n\n    def supply1_rule(mod, i):\n        return sum(mod.x1[i, j] for j in dests) == supply_p1[i]\n\n    model.supply1 = pyo.Constraint(origins, rule=supply1_rule)\n\n    def demand0_rule(mod, j):\n        return sum(mod.x0[i, j] for i in origins) == demand_p0[j]\n\n    model.demand0 = pyo.Constraint(dests, rule=demand0_rule)\n\n    def demand1_rule(mod, j):\n        return sum(mod.x1[i, j] for i in origins) == demand_p1[j]\n\n    model.demand1 = pyo.Constraint(dests, rule=demand1_rule)\n\n    def cap_rule(mod, i, j):\n        return mod.x0[i, j] + mod.x1[i, j] <= capacity[i][j]\n\n    model.cap = pyo.Constraint(origins, dests, rule=cap_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5643,
+ "output_tokens": 2970,
+ "thinking_tokens": 2300
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_TSP_easy_214",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    dist = params[\"distance_matrix\"]\n    _coords = params[\"node_coordinates\"]\n    n = params[\"num_nodes\"]\n\n    model = pyo.ConcreteModel()\n    model.nodes = pyo.RangeSet(0, n - 1)\n    model.x = pyo.Var(model.nodes, model.nodes, domain=pyo.Binary)\n    model.u = pyo.Var(model.nodes, domain=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(dist[i][j] * m.x[i, j] for i in m.nodes for j in m.nodes)\n    model.objective = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def leave_rule(m, i):\n        return sum(m.x[i, j] for j in m.nodes if j != i) == 1\n    model.leave = pyo.Constraint(model.nodes, rule=leave_rule)\n\n    def enter_rule(m, j):\n        return sum(m.x[i, j] for i in m.nodes if i != j) == 1\n    model.enter = pyo.Constraint(model.nodes, rule=enter_rule)\n\n    def noself_rule(m, i):\n        return m.x[i, i] == 0\n    model.noself = pyo.Constraint(model.nodes, rule=noself_rule)\n\n    def mtz_rule(m, i, j):\n        if i == 0 or j == 0 or i == j:\n            return pyo.Constraint.Skip\n        return m.u[i] - m.u[j] + (n - 1) * m.x[i, j] <= n - 2\n    model.mtz = pyo.Constraint(model.nodes, model.nodes, rule=mtz_rule)\n\n    def ubound_rule(m, i):\n        if i == 0:\n            return pyo.Constraint.Skip\n        return pyo.inequality(1, m.u[i], n - 1)\n    model.ubounds = pyo.Constraint(model.nodes, rule=ubound_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4670,
+ "output_tokens": 8481,
+ "thinking_tokens": 7874
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_97",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    A = [0, 1, 2, 3, 4]\n    model.A = pyo.Set(initialize=A)\n    pairs = [(i, j) for i in A for j in A if i < j]\n    model.P = pyo.Set(initialize=pairs, dimen=2)\n\n    earliest = {i: params[f\"earliest_{i}\"] for i in A}\n    latest = {i: params[f\"latest_{i}\"] for i in A}\n    target = {i: params[f\"target_{i}\"] for i in A}\n    early_cost = {i: params[f\"early_cost_{i}\"] for i in A}\n    late_cost = {i: params[f\"late_cost_{i}\"] for i in A}\n    sep = {(i, j): params[f\"sep_{i}_{j}\"] for i, j in pairs}\n\n    model.t = pyo.Var(model.A, domain=pyo.Reals)\n    model.early = pyo.Var(model.A, domain=pyo.NonNegativeReals)\n    model.late = pyo.Var(model.A, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(model.P, domain=pyo.Binary)\n\n    def obj_rule(m):\n        return sum(early_cost[i] * m.early[i] + late_cost[i] * m.late[i] for i in A)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def earliest_rule(m, i):\n        return m.t[i] >= earliest[i]\n    model.earliest_con = pyo.Constraint(model.A, rule=earliest_rule)\n\n    def latest_rule(m, i):\n        return m.t[i] <= latest[i]\n    model.latest_con = pyo.Constraint(model.A, rule=latest_rule)\n\n    def dev_rule(m, i):\n        return m.t[i] == target[i] - m.early[i] + m.late[i]\n    model.dev_con = pyo.Constraint(model.A, rule=dev_rule)\n\n    M = 1000\n\n    def sep_before_rule(m, i, j):\n        return m.t[j] >= m.t[i] + sep[i, j] - M * (1 - m.y[i, j])\n    model.sep_before = pyo.Constraint(model.P, rule=sep_before_rule)\n\n    def sep_after_rule(m, i, j):\n        return m.t[i] >= m.t[j] + sep[i, j] - M * m.y[i, j]\n    model.sep_after = pyo.Constraint(model.P, rule=sep_after_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4737,
+ "output_tokens": 5123,
+ "thinking_tokens": 4347
+}

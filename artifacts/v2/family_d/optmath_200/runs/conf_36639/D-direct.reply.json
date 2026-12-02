@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_36639",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    N = int(params[\"num_hubs\"])\n    hubs = range(N)\n    edges = [(i, j) for i in hubs for j in hubs if i != j]\n    model.edges = pyo.Set(initialize=edges, dimen=2)\n    cost = {(i, j): params[f\"cost_{i}_{j}\"] for i, j in edges}\n    model.x = pyo.Var(model.edges, domain=pyo.Binary)\n\n    def obj_rule(mod):\n        return sum(cost[i, j] * mod.x[i, j] for i, j in mod.edges)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def balance_rule(mod, k):\n        outflow = sum(mod.x[k, j] for j in hubs if j != k)\n        inflow = sum(mod.x[i, k] for i in hubs if i != k)\n        if k == 0:\n            rhs = params[\"supply_hub0\"]\n        elif k == 10:\n            rhs = -params[\"demand_hub10\"]\n        else:\n            rhs = 0\n        return outflow - inflow == rhs\n    model.balance = pyo.Constraint(hubs, rule=balance_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 7326,
+ "output_tokens": 3363,
+ "thinking_tokens": 2961
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_173602",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\nfrom pyomo.core.expr.relational_expr import inequality\n\ndef solve(params):\n    n_participants = params[\"n_participants\"]\n    n_cars = params[\"n_cars\"]\n    car_capacity = params[\"car_capacity\"]\n    participant_capacity = params[\"participant_capacity\"]\n    objective_coefficient = params[\"objective_coefficient\"]\n\n    model = pyo.ConcreteModel()\n    model.participants = pyo.RangeSet(0, n_participants - 1)\n    model.cars = pyo.RangeSet(0, n_cars - 1)\n    model.assign = pyo.Var(model.participants, model.cars, domain=pyo.Binary)\n\n    def preference_constraint(mdl, p, c):\n        if p == 1 and (c == 1 or c == 2):\n            return pyo.Constraint.Skip\n        return mdl.assign[p, c] == 0\n\n    model.preference = pyo.Constraint(\n        model.participants, model.cars, rule=preference_constraint\n    )\n\n    def participant_constraint(mdl, p):\n        return inequality(\n            None,\n            sum(mdl.assign[p, c] for c in mdl.cars),\n            participant_capacity,\n        )\n\n    model.participant_con = pyo.Constraint(\n        model.participants, rule=participant_constraint\n    )\n\n    def car_constraint(mdl, c):\n        return inequality(\n            None,\n            sum(mdl.assign[p, c] for p in mdl.participants),\n            car_capacity,\n        )\n\n    model.car_con = pyo.Constraint(model.cars, rule=car_constraint)\n\n    model.obj = pyo.Objective(\n        expr=sum(\n            objective_coefficient * model.assign[p, c]\n            for p in model.participants\n            for c in model.cars\n        ),\n        sense=pyo.maximize,\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4440,
+ "output_tokens": 12929,
+ "thinking_tokens": 12411
+}

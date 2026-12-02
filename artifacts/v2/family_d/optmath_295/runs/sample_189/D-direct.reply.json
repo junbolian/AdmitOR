@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_189",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    consultant_capacity = params[\"consultant_capacity\"]\n    project_requirement = params[\"project_requirement\"]\n    cost = params[\"cost\"]\n    assignment_capacity = params[\"assignment_capacity\"]\n\n    model = pyo.ConcreteModel()\n    model.C = pyo.RangeSet(0, 3)\n    model.P = pyo.RangeSet(0, 4)\n\n    model.hours = pyo.Var(model.C, model.P, domain=pyo.NonNegativeReals)\n\n    def objective_rule(mdl):\n        return sum(cost[i][j] * mdl.hours[i, j] for i in mdl.C for j in mdl.P)\n\n    model.total_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def consultant_limit(mdl, i):\n        return sum(mdl.hours[i, j] for j in mdl.P) <= consultant_capacity[i]\n\n    model.consultant_limit = pyo.Constraint(model.C, rule=consultant_limit)\n\n    def project_meet(mdl, j):\n        return sum(mdl.hours[i, j] for i in mdl.C) == project_requirement[j]\n\n    model.project_meet = pyo.Constraint(model.P, rule=project_meet)\n\n    def pair_limit(mdl, i, j):\n        return mdl.hours[i, j] <= assignment_capacity[i][j]\n\n    model.pair_limit = pyo.Constraint(model.C, model.P, rule=pair_limit)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4611,
+ "output_tokens": 2268,
+ "thinking_tokens": 1810
+}

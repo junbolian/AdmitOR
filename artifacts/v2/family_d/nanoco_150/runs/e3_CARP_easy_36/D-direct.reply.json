@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_CARP_easy_36",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\nfrom itertools import combinations, permutations\n\ndef solve(params):\n    dist = params[\"distance_matrix\"]\n    demands = params[\"service_demands\"]\n    Q = params[\"vehicle_capacity\"]\n    K = params[\"fleet_size\"]\n    req_edges = [(0, 5), (2, 5), (2, 6), (4, 6)]\n    n_edges = 4\n\n    subsets = []\n    route_costs = []\n    for r in range(1, n_edges + 1):\n        for subset in combinations(range(n_edges), r):\n            if sum(demands[i] for i in subset) > Q:\n                continue\n            m = len(subset)\n            serv_len = sum(dist[req_edges[i][0]][req_edges[i][1]] for i in subset)\n            min_dead = float(\"inf\")\n            for perm in permutations(subset):\n                for mask in range(1 << m):\n                    directed = []\n                    for j, e in enumerate(perm):\n                        u, v = req_edges[e]\n                        if (mask & (1 << j)) == 0:\n                            directed.append((u, v))\n                        else:\n                            directed.append((v, u))\n                    dead = dist[0][directed[0][0]]\n                    for j in range(m - 1):\n                        dead += dist[directed[j][1]][directed[j + 1][0]]\n                    dead += dist[directed[m - 1][1]][0]\n                    if dead < min_dead:\n                        min_dead = dead\n            subsets.append(subset)\n            route_costs.append(serv_len + min_dead)\n\n    model = pyo.ConcreteModel()\n    model.R = pyo.Set(initialize=range(len(subsets)))\n    model.z = pyo.Var(model.R, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(route_costs[r] * model.z[r] for r in model.R),\n        sense=pyo.minimize,\n    )\n    model.cover = pyo.ConstraintList()\n    for e in range(n_edges):\n        model.cover.add(\n            sum(model.z[r] for r in model.R if e in subsets[r]) == 1\n        )\n    model.fleet = pyo.Constraint(\n        expr=sum(model.z[r] for r in model.R) <= K\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4650,
+ "output_tokens": 10029,
+ "thinking_tokens": 9358
+}

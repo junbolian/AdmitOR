@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_184248",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit_per_unit\"]\n    hours = params[\"stage_hours_available\"]\n    times = params[\"stage_time_per_unit\"]\n    min_prod = params[\"min_production\"]\n    max_dem = params[\"max_demand\"]\n\n    n_prod = len(profit)\n    n_stage = len(hours)\n\n    model = pyo.ConcreteModel()\n    model.P = pyo.RangeSet(0, n_prod - 1)\n    model.S = pyo.RangeSet(0, n_stage - 1)\n\n    model.x = pyo.Var(model.P, domain=pyo.NonNegativeReals)\n\n    model.obj = pyo.Objective(\n        expr=sum(profit[p] * model.x[p] for p in model.P),\n        sense=pyo.maximize,\n    )\n\n    model.stage_limit = pyo.Constraint(\n        model.S,\n        rule=lambda mdl, s: sum(times[s][p] * mdl.x[p] for p in mdl.P) <= hours[s],\n    )\n    model.min_commit = pyo.Constraint(\n        model.P,\n        rule=lambda mdl, p: mdl.x[p] >= min_prod[p],\n    )\n    model.demand_cap = pyo.Constraint(\n        model.P,\n        rule=lambda mdl, p: mdl.x[p] <= max_dem[p],\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5417,
+ "output_tokens": 2495,
+ "thinking_tokens": 2062
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_6965",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    select_limit = params[\"select_limit\"]\n    dispersion = params[\"dispersion\"]\n    model = pyo.ConcreteModel()\n    locations = [0, 1, 2, 3, 4]\n    model.x = pyo.Var(locations, domain=pyo.Binary)\n    pair_indices = [(i, j) for i in locations for j in locations if i != j]\n    model.y = pyo.Var(pair_indices, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(dispersion[i, j] * model.y[i, j] for i, j in pair_indices),\n        sense=pyo.maximize,\n    )\n    model.facility_limit = pyo.Constraint(\n        expr=sum(model.x[i] for i in locations) == select_limit\n    )\n\n    def activate_upper_i(mod, i, j):\n        return mod.y[i, j] <= mod.x[i]\n\n    model.activate_upper_i = pyo.Constraint(pair_indices, rule=activate_upper_i)\n\n    def activate_upper_j(mod, i, j):\n        return mod.y[i, j] <= mod.x[j]\n\n    model.activate_upper_j = pyo.Constraint(pair_indices, rule=activate_upper_j)\n\n    def activate_lower(mod, i, j):\n        return mod.y[i, j] >= mod.x[i] + mod.x[j] - 1\n\n    model.activate_lower = pyo.Constraint(pair_indices, rule=activate_lower)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4299,
+ "output_tokens": 6271,
+ "thinking_tokens": 5797
+}

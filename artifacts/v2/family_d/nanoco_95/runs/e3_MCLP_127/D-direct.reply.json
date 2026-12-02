@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_MCLP_127",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    demands = params[\"demands\"]\n    coverage_radius = params[\"coverage_radius\"]\n    distance_matrix = params[\"distance_matrix\"]\n    num_stations_to_install = params[\"num_stations_to_install\"]\n\n    num_zones = len(demands)\n    num_sites = len(distance_matrix[0])\n\n    model = pyo.ConcreteModel()\n    model.zones = pyo.RangeSet(0, num_zones - 1)\n    model.sites = pyo.RangeSet(0, num_sites - 1)\n\n    model.x = pyo.Var(model.sites, domain=pyo.Binary)\n    model.y = pyo.Var(model.zones, domain=pyo.Binary)\n\n    cover = {\n        i: [j for j in range(num_sites) if distance_matrix[i][j] <= coverage_radius]\n        for i in range(num_zones)\n    }\n\n    def coverage_rule(m, i):\n        return m.y[i] <= sum(m.x[j] for j in cover[i])\n\n    model.coverage = pyo.Constraint(model.zones, rule=coverage_rule)\n    model.install_limit = pyo.Constraint(\n        expr=sum(model.x[j] for j in model.sites) == num_stations_to_install\n    )\n    model.obj = pyo.Objective(\n        expr=sum(demands[i] * model.y[i] for i in model.zones),\n        sense=pyo.maximize,\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5527,
+ "output_tokens": 2372,
+ "thinking_tokens": 1915
+}

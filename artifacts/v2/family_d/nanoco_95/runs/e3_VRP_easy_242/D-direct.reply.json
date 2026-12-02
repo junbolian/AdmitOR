@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_VRP_easy_242",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    dist_matrix = params[\"distance_matrix\"]\n    num_vehicles = params[\"num_vehicles\"]\n    num_clinics = params[\"num_clinics\"]\n    coordinates = params[\"coordinates\"]\n\n    model = pyo.ConcreteModel()\n    model.V = pyo.RangeSet(0, num_clinics)\n    model.C = pyo.RangeSet(1, num_clinics)\n\n    model.x = pyo.Var(model.V, model.V, domain=pyo.Binary)\n    for i in model.V:\n        model.x[i, i].fix(0)\n\n    model.u = pyo.Var(model.C, bounds=(1, num_clinics))\n\n    def obj_rule(m):\n        return sum(dist_matrix[i][j] * m.x[i, j] for i in m.V for j in m.V)\n    model.objective = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def enter_rule(m, j):\n        return sum(m.x[i, j] for i in m.V) == 1\n    model.enter_con = pyo.Constraint(model.C, rule=enter_rule)\n\n    def leave_rule(m, i):\n        return sum(m.x[i, j] for j in m.V) == 1\n    model.leave_con = pyo.Constraint(model.C, rule=leave_rule)\n\n    def depot_out_rule(m):\n        return sum(m.x[0, j] for j in m.C) == num_vehicles\n    model.depot_out_con = pyo.Constraint(rule=depot_out_rule)\n\n    def depot_in_rule(m):\n        return sum(m.x[i, 0] for i in m.C) == num_vehicles\n    model.depot_in_con = pyo.Constraint(rule=depot_in_rule)\n\n    def mtz_rule(m, i, j):\n        if i != j:\n            return m.u[i] - m.u[j] + num_clinics * m.x[i, j] <= num_clinics - 1\n        return pyo.Constraint.Skip\n    model.mtz_con = pyo.Constraint(model.C, model.C, rule=mtz_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4452,
+ "output_tokens": 9417,
+ "thinking_tokens": 8768
+}

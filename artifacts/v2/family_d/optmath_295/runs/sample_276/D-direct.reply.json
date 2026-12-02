@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_276",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    n_aircraft = 7\n    n_routes = 6\n    model.x = pyo.Var(range(n_aircraft), range(n_routes), domain=pyo.NonNegativeIntegers)\n\n    def objective_rule(m):\n        return sum(\n            params[\"assignment_cost\"][a][r] * m.x[a, r]\n            for a in range(n_aircraft)\n            for r in range(n_routes)\n        )\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def capacity_rule(m, r):\n        return (\n            sum(params[\"capacity_contribution\"][a][r] * m.x[a, r] for a in range(n_aircraft))\n            >= params[\"capacity_demand\"][r]\n        )\n    model.capacity_con = pyo.Constraint(range(n_routes), rule=capacity_rule)\n\n    def availability_rule(m, a):\n        return sum(m.x[a, r] for r in range(n_routes)) <= params[\"aircraft_availability\"][a]\n    model.availability_con = pyo.Constraint(range(n_aircraft), rule=availability_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4116,
+ "output_tokens": 42500,
+ "thinking_tokens": 42113
+}

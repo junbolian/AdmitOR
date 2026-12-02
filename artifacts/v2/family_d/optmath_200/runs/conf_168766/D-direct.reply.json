@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_168766",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_ordering_cost = params[\"fixed_ordering_cost\"]\n    unit_purchase_cost = params[\"unit_purchase_cost\"]\n    holding_cost = params[\"holding_cost\"]\n    demand = params[\"demand\"]\n    order_limit = params[\"order_limit\"]\n\n    T = range(len(demand))\n\n    model = pyo.ConcreteModel()\n\n    model.y = pyo.Var(T, domain=pyo.Binary)\n    model.x = pyo.Var(T, domain=pyo.NonNegativeReals)\n    model.I = pyo.Var(T, domain=pyo.NonNegativeReals)\n\n    def balance_rule(m, t):\n        prev = 0.0 if t == 0 else m.I[t - 1]\n        return prev + m.x[t] == demand[t] + m.I[t]\n    model.balance = pyo.Constraint(T, rule=balance_rule)\n\n    def end_inv_rule(m):\n        return m.I[T[-1]] == 0.0\n    model.end_inv = pyo.Constraint(rule=end_inv_rule)\n\n    def order_limit_rule(m, t):\n        return m.x[t] <= order_limit * m.y[t]\n    model.order_cap = pyo.Constraint(T, rule=order_limit_rule)\n\n    def obj_rule(m):\n        return sum(\n            fixed_ordering_cost[t] * m.y[t]\n            + unit_purchase_cost[t] * m.x[t]\n            + holding_cost[t] * m.I[t]\n            for t in T\n        )\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    obj_val = float(pyo.value(model.obj))\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4607,
+ "output_tokens": 1130,
+ "thinking_tokens": 641
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_MCP_136",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    demand = params[\"bandwidth_demand\"]\n    nodes = list(range(8))\n    ub = sum(demand)\n    max_d = max(demand)\n    big_m = ub + max_d\n    conflict_list = [(0, 1), (2, 4), (2, 7), (3, 7), (1, 4), (2, 3), (0, 5), (2, 5), (3, 5)]\n\n    model = pyo.ConcreteModel()\n    model.s = pyo.Var(nodes, domain=pyo.Integers, bounds=(1, ub))\n    model.M = pyo.Var(domain=pyo.Integers, bounds=(1, ub))\n    model.pairs = pyo.Set(initialize=conflict_list, dimen=2)\n    model.y = pyo.Var(model.pairs, domain=pyo.Binary)\n\n    def max_rule(mod, i):\n        return mod.M >= mod.s[i] + demand[i] - 1\n    model.max_cons = pyo.Constraint(nodes, rule=max_rule)\n\n    def order1_rule(mod, i, j):\n        return mod.s[i] + demand[i] <= mod.s[j] + big_m * (1 - mod.y[i, j])\n    model.order1 = pyo.Constraint(model.pairs, rule=order1_rule)\n\n    def order2_rule(mod, i, j):\n        return mod.s[j] + demand[j] <= mod.s[i] + big_m * mod.y[i, j]\n    model.order2 = pyo.Constraint(model.pairs, rule=order2_rule)\n\n    model.obj = pyo.Objective(expr=model.M, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3940,
+ "output_tokens": 10753,
+ "thinking_tokens": 10228
+}

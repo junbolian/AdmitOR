@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_230",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    model.P = pyo.RangeSet(0, 2)\n    model.T = pyo.RangeSet(0, 5)\n\n    model.prod = pyo.Var(model.P, model.T, domain=pyo.NonNegativeReals)\n    model.sales = pyo.Var(model.P, model.T, domain=pyo.NonNegativeReals)\n    model.inv = pyo.Var(model.P, model.T, domain=pyo.NonNegativeReals)\n\n    def objective_rule(m):\n        sales_profit = sum(params[\"profit_per_unit\"][p] * m.sales[p, t] for p in m.P for t in m.T)\n        holding = params[\"holding_cost\"] * sum(m.inv[p, t] for p in m.P for t in m.T)\n        return sales_profit - holding\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n\n    def balance_rule(m, p, t):\n        if t == 0:\n            return m.prod[p, t] == m.sales[p, t] + m.inv[p, t]\n        return m.inv[p, t - 1] + m.prod[p, t] == m.sales[p, t] + m.inv[p, t]\n    model.inventory_balance = pyo.Constraint(model.P, model.T, rule=balance_rule)\n\n    def sales_max_rule(m, p, t):\n        return m.sales[p, t] <= params[\"max_sales\"][p][t]\n    model.sales_max = pyo.Constraint(model.P, model.T, rule=sales_max_rule)\n\n    def inv_max_rule(m, p, t):\n        return m.inv[p, t] <= params[\"max_inventory\"][p]\n    model.inv_max = pyo.Constraint(model.P, model.T, rule=inv_max_rule)\n\n    def final_rule(m, p):\n        return m.inv[p, 5] == params[\"final_inventory\"][p]\n    model.final_inv_req = pyo.Constraint(model.P, rule=final_rule)\n\n    def grinder_rule(m, t):\n        return sum(params[\"machine_hours_per_unit\"][p][0] * m.prod[p, t] for p in m.P) <= params[\"grinder_hours\"][t]\n    model.grinder_capacity = pyo.Constraint(model.T, rule=grinder_rule)\n\n    def drill_rule(m, t):\n        return sum(params[\"machine_hours_per_unit\"][p][1] * m.prod[p, t] for p in m.P) <= params[\"drill_hours\"][t]\n    model.drill_capacity = pyo.Constraint(model.T, rule=drill_rule)\n\n    def borer_rule(m, t):\n        return sum(params[\"machine_hours_per_unit\"][p][2] * m.prod[p, t] for p in m.P) <= params[\"borer_hours\"][t]\n    model.borer_capacity = pyo.Constraint(model.T, rule=borer_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 5363,
+ "output_tokens": 4758,
+ "thinking_tokens": 3878
+}

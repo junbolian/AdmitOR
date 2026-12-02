@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_UFLP_228",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_cost = params[\"fixed_cost\"]\n    distance_cost = params[\"distance_cost\"]\n    num_neighborhoods = params[\"num_neighborhoods\"]\n    num_candidates = params[\"num_candidates\"]\n\n    model = pyo.ConcreteModel()\n    model.neighborhoods = pyo.RangeSet(0, num_neighborhoods - 1)\n    model.candidates = pyo.RangeSet(0, num_candidates - 1)\n\n    model.open_wh = pyo.Var(model.candidates, domain=pyo.Binary)\n    model.assign = pyo.Var(model.neighborhoods, model.candidates, domain=pyo.Binary)\n\n    def total_cost_rule(m):\n        fixed = sum(fixed_cost[j] * m.open_wh[j] for j in m.candidates)\n        delivery = sum(\n            distance_cost[i][j] * m.assign[i, j]\n            for i in m.neighborhoods\n            for j in m.candidates\n        )\n        return fixed + delivery\n\n    model.obj = pyo.Objective(rule=total_cost_rule, sense=pyo.minimize)\n\n    def serve_exactly_one(m, i):\n        return sum(m.assign[i, j] for j in m.candidates) == 1\n\n    model.serve = pyo.Constraint(model.neighborhoods, rule=serve_exactly_one)\n\n    def link_open(m, i, j):\n        return m.assign[i, j] <= m.open_wh[j]\n\n    model.link = pyo.Constraint(model.neighborhoods, model.candidates, rule=link_open)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 4628,
+ "output_tokens": 2142,
+ "thinking_tokens": 1670
+}

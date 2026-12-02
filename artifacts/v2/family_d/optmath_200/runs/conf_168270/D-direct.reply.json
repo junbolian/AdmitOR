@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_168270",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    pattern_yields = params[\"pattern_yields\"]\n    demands = params[\"demands\"]\n    pattern_upper_bounds = params[\"pattern_upper_bounds\"]\n    model = pyo.ConcreteModel()\n    patterns = range(10)\n    clients = range(4)\n    model.x = pyo.Var(patterns, within=pyo.NonNegativeIntegers)\n    for p in patterns:\n        model.x[p].setub(pattern_upper_bounds[p])\n    def demand_rule(mdl, c):\n        return sum(pattern_yields[p][c] * mdl.x[p] for p in patterns) >= demands[c]\n    model.demand_con = pyo.Constraint(clients, rule=demand_rule)\n    model.obj = pyo.Objective(expr=sum(model.x[p] for p in patterns), sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'solve failed'}\n```",
+ "input_tokens": 4340,
+ "output_tokens": 3186,
+ "thinking_tokens": 2884
+}

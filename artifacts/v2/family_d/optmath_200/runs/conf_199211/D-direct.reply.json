@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_199211",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    areas = [1, 2, 3, 4, 5]\n    costs = {\n        1: params[\"cost_area_1\"],\n        2: params[\"cost_area_2\"],\n        3: params[\"cost_area_3\"],\n        4: params[\"cost_area_4\"],\n        5: params[\"cost_area_5\"],\n    }\n    model.x = pyo.Var(areas, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(costs[i] * model.x[i] for i in areas), sense=pyo.minimize\n    )\n    model.cov_e1 = pyo.Constraint(expr=model.x[1] + model.x[2] >= 1)\n    model.cov_e2 = pyo.Constraint(expr=model.x[3] + model.x[4] >= 1)\n    model.cov_e3 = pyo.Constraint(expr=model.x[2] + model.x[3] >= 1)\n    model.cov_e4 = pyo.Constraint(expr=model.x[2] + model.x[3] >= 1)\n    model.cov_e5 = pyo.Constraint(expr=model.x[2] + model.x[3] + model.x[4] >= 1)\n    model.cov_e6 = pyo.Constraint(expr=model.x[1] >= 1)\n    model.cov_e7 = pyo.Constraint(expr=model.x[2] + model.x[3] + model.x[4] >= 1)\n    model.cov_e8 = pyo.Constraint(expr=model.x[3] + model.x[4] >= 1)\n    model.cov_e9 = pyo.Constraint(expr=model.x[2] + model.x[3] >= 1)\n    model.cov_e10 = pyo.Constraint(expr=model.x[1] + model.x[5] >= 1)\n    model.cov_e11 = pyo.Constraint(expr=model.x[2] + model.x[4] >= 1)\n    model.cov_e12 = pyo.Constraint(expr=model.x[3] + model.x[5] >= 1)\n    model.cov_e13 = pyo.Constraint(expr=model.x[3] + model.x[4] >= 1)\n    model.cov_e14 = pyo.Constraint(expr=model.x[4] >= 1)\n    model.cov_e15 = pyo.Constraint(expr=model.x[1] + model.x[4] + model.x[5] >= 1)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4223,
+ "output_tokens": 3136,
+ "thinking_tokens": 2392
+}

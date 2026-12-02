@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_248",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    num_participants = params[\"num_participants\"]\n    num_cars = params[\"num_cars\"]\n    preferences = params[\"preferences\"]\n\n    model = pyo.ConcreteModel()\n\n    pair_set = set()\n    part_prefs = [[] for _ in range(num_participants)]\n    car_interests = [[] for _ in range(num_cars)]\n    for p in range(num_participants):\n        for c in preferences[p]:\n            if (p, c) not in pair_set:\n                pair_set.add((p, c))\n                part_prefs[p].append(c)\n                car_interests[c].append(p)\n\n    model.pairs = pyo.Set(initialize=pair_set, dimen=2)\n    model.x = pyo.Var(model.pairs, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(model.x[p, c] for p, c in pair_set),\n        sense=pyo.maximize,\n    )\n\n    def participant_rule(m, p):\n        cs = part_prefs[p]\n        if not cs:\n            return pyo.Constraint.Skip\n        return sum(m.x[p, c] for c in cs) <= 1\n\n    model.participant_limit = pyo.Constraint(range(num_participants), rule=participant_rule)\n\n    def car_rule(m, c):\n        ps = car_interests[c]\n        if not ps:\n            return pyo.Constraint.Skip\n        return sum(m.x[p, c] for p in ps) <= 1\n\n    model.car_limit = pyo.Constraint(range(num_cars), rule=car_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4303,
+ "output_tokens": 6929,
+ "thinking_tokens": 6435
+}

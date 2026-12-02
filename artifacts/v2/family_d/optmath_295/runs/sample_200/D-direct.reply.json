@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_200",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    p = params[\"processing_time\"]\n    big_M = params[\"big_M\"]\n    model = pyo.ConcreteModel()\n\n    jobs = [0, 1, 2]\n    op_indices = [0, 1]\n\n    # Operations sharing each machine (structural assignment)\n    machine_groups = [\n        [(0, 0), (1, 0), (2, 1)],\n        [(0, 1), (1, 1), (2, 0)]\n    ]\n\n    model.start = pyo.Var(jobs, op_indices, within=pyo.NonNegativeReals)\n    model.makespan = pyo.Var(within=pyo.NonNegativeReals)\n\n    pairs = []\n    for group in machine_groups:\n        n = len(group)\n        for ii in range(n):\n            for jj in range(ii + 1, n):\n                pairs.append((group[ii], group[jj]))\n\n    model.before = pyo.Var(pairs, within=pyo.Binary)\n\n    model.obj = pyo.Objective(expr=model.makespan, sense=pyo.minimize)\n\n    model.precedence = pyo.ConstraintList()\n    for j in jobs:\n        model.precedence.add(model.start[j, 1] >= model.start[j, 0] + p)\n\n    model.ms_cons = pyo.ConstraintList()\n    for j in jobs:\n        for o in op_indices:\n            model.ms_cons.add(model.makespan >= model.start[j, o] + p)\n\n    model.disjunct = pyo.ConstraintList()\n    for pr in pairs:\n        op_a, op_b = pr\n        model.disjunct.add(\n            model.start[op_b] >= model.start[op_a] + p - big_M * (1 - model.before[pr])\n        )\n        model.disjunct.add(\n            model.start[op_a] >= model.start[op_b] + p - big_M * model.before[pr]\n        )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4535,
+ "output_tokens": 11000,
+ "thinking_tokens": 10441
+}

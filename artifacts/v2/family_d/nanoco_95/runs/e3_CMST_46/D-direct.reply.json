@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_CMST_46",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    port_limit = params[\"port_limit\"]\n    cost = params[\"cost_matrix\"]\n    nodes = range(16)\n    customers = range(1, 16)\n    model = pyo.ConcreteModel()\n    model.arcs = pyo.Set(initialize=[(i, j) for i in nodes for j in nodes if i != j], dimen=2)\n    model.y = pyo.Var(model.arcs, domain=pyo.Binary)\n    model.f = pyo.Var(model.arcs, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mod):\n        return sum(cost[i][j] * mod.y[i, j] for (i, j) in mod.arcs)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def one_parent_rule(mod, j):\n        return sum(mod.y[i, j] for i in nodes if i != j) == 1\n    model.one_parent = pyo.Constraint(customers, rule=one_parent_rule)\n\n    def no_into_root_rule(mod, i):\n        return mod.y[i, 0] == 0\n    model.no_into_root = pyo.Constraint(customers, rule=no_into_root_rule)\n\n    def flow_root_rule(mod):\n        return sum(mod.f[0, j] for j in customers) - sum(mod.f[i, 0] for i in customers) == 15\n    model.flow_root = pyo.Constraint(rule=flow_root_rule)\n\n    def flow_cust_rule(mod, k):\n        inflow = sum(mod.f[i, k] for i in nodes if i != k)\n        outflow = sum(mod.f[k, j] for j in nodes if j != k)\n        return inflow - outflow == 1\n    model.flow_cust = pyo.Constraint(customers, rule=flow_cust_rule)\n\n    def cap_rule(mod, i, j):\n        return mod.f[i, j] <= port_limit * mod.y[i, j]\n    model.cap = pyo.Constraint(model.arcs, rule=cap_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 5106,
+ "output_tokens": 6544,
+ "thinking_tokens": 5926
+}

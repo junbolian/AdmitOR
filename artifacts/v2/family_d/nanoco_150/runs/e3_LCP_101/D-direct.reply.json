@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_LCP_101",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    num_cells = params[\"num_cells\"]\n    num_links = params[\"num_links\"]\n    interference_links = params[\"interference_links\"]\n    frequency_pools = params[\"frequency_pools\"]\n    num_frequency_bands = params[\"num_frequency_bands\"]\n\n    model = pyo.ConcreteModel()\n    model.cells = pyo.Set(initialize=range(num_cells))\n\n    pools = [list(set(frequency_pools[c])) for c in range(num_cells)]\n    allowed = [(c, f) for c in range(num_cells) for f in pools[c]]\n    model.allowed = pyo.Set(initialize=allowed, dimen=2)\n\n    model.x = pyo.Var(model.allowed, domain=pyo.Binary)\n    model.max_band = pyo.Var(domain=pyo.NonNegativeReals, bounds=(0, num_frequency_bands))\n\n    def max_rule(mod, c, f):\n        return mod.max_band >= f * mod.x[c, f]\n    model.max_def = pyo.Constraint(model.allowed, rule=max_rule)\n\n    model.obj = pyo.Objective(expr=model.max_band, sense=pyo.minimize)\n\n    def one_rule(mod, c):\n        return sum(mod.x[c, f] for f in pools[c]) == 1\n    model.exactly_one = pyo.Constraint(model.cells, rule=one_rule)\n\n    conflicts = []\n    for k in range(num_links):\n        i = interference_links[k][0]\n        j = interference_links[k][1]\n        for f in set(pools[i]) & set(pools[j]):\n            conflicts.append((i, j, f))\n    model.conflicts = pyo.Set(initialize=conflicts, dimen=3)\n\n    def differ_rule(mod, i, j, f):\n        return mod.x[i, f] + mod.x[j, f] <= 1\n    model.no_same = pyo.Constraint(model.conflicts, rule=differ_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4340,
+ "output_tokens": 23597,
+ "thinking_tokens": 23006
+}

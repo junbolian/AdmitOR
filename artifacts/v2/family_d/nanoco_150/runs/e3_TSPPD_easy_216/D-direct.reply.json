@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_TSPPD_easy_216",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    dist = {}\n    for i in range(7):\n        for j in range(7):\n            if i < j:\n                val = params[f\"dist_{i}_{j}\"]\n                dist[(i, j)] = val\n                dist[(j, i)] = val\n            elif i == j:\n                dist[(i, j)] = 0\n\n    model = pyo.ConcreteModel()\n    model.N = pyo.RangeSet(0, 6)\n    model.C = pyo.RangeSet(1, 6)\n    model.A = pyo.Set(\n        initialize=[(i, j) for i in range(7) for j in range(7) if i != j],\n        dimen=2,\n    )\n    model.CC = pyo.Set(\n        initialize=[(i, j) for i in range(1, 7) for j in range(1, 7) if i != j],\n        dimen=2,\n    )\n\n    model.x = pyo.Var(model.A, domain=pyo.Binary)\n    model.u = pyo.Var(model.C, bounds=(1, 6))\n\n    def obj_rule(mdl):\n        return sum(dist[i, j] * mdl.x[i, j] for i, j in mdl.A)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def out_degree(mdl, i):\n        return sum(mdl.x[i, j] for j in range(7) if j != i) == 1\n\n    def in_degree(mdl, j):\n        return sum(mdl.x[i, j] for i in range(7) if i != j) == 1\n\n    model.out_con = pyo.Constraint(model.N, rule=out_degree)\n    model.in_con = pyo.Constraint(model.N, rule=in_degree)\n\n    def mtz_rule(mdl, i, j):\n        return mdl.u[i] - mdl.u[j] + 6 * mdl.x[i, j] <= 5\n\n    model.mtz_con = pyo.Constraint(model.CC, rule=mtz_rule)\n\n    model.prec_con = pyo.ConstraintList()\n    for p, d in [(6, 2), (5, 4), (1, 3)]:\n        model.prec_con.add(model.u[p] + 1 <= model.u[d])\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 5142,
+ "output_tokens": 7083,
+ "thinking_tokens": 6408
+}

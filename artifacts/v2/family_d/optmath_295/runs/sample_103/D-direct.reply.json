@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_103",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost = params[\"cost\"]\n    num_assignments = params[\"num_assignments\"]\n    num_peaks = params[\"num_peaks\"]\n    num_amino_acids = params[\"num_amino_acids\"]\n\n    model = pyo.ConcreteModel()\n    model.peaks = pyo.RangeSet(0, num_peaks - 1)\n    model.aminos = pyo.RangeSet(0, num_amino_acids - 1)\n    model.x = pyo.Var(model.peaks, model.aminos, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(cost[p][a] * model.x[p, a] for p in model.peaks for a in model.aminos),\n        sense=pyo.minimize,\n    )\n\n    model.peak_limit = pyo.Constraint(\n        model.peaks,\n        rule=lambda mdl, p: sum(mdl.x[p, a] for a in mdl.aminos) <= 1,\n    )\n    model.amino_limit = pyo.Constraint(\n        model.aminos,\n        rule=lambda mdl, a: sum(mdl.x[p, a] for p in mdl.peaks) <= 1,\n    )\n    model.exact_count = pyo.Constraint(\n        expr=sum(model.x[p, a] for p in model.peaks for a in model.aminos) == num_assignments\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 4130,
+ "output_tokens": 2436,
+ "thinking_tokens": 2008
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_237",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n\n    C = range(5)\n    Mkt = range(4)\n    P = range(2)\n\n    profit = {}\n    for c in C:\n        for ma in Mkt:\n            for p in P:\n                profit[(c, ma, p)] = params[f\"profit_co{c}_ma{ma}_pr{p}\"]\n\n    demand = {}\n    for ma in Mkt:\n        for p in P:\n            demand[(ma, p)] = params[f\"demand_ma{ma}_pr{p}\"]\n\n    model.qty = pyo.Var(C, Mkt, P, domain=pyo.NonNegativeReals)\n\n    def obj_rule(mdl):\n        return sum(\n            profit[(c, ma, p)] * mdl.qty[c, ma, p]\n            for c in C for ma in Mkt for p in P\n        )\n\n    model.objective = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def dem_rule(mdl, ma, p):\n        return sum(mdl.qty[c, ma, p] for c in C) == demand[(ma, p)]\n\n    model.demand_con = pyo.Constraint(Mkt, P, rule=dem_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible or failed'}\n```",
+ "input_tokens": 5991,
+ "output_tokens": 2275,
+ "thinking_tokens": 1885
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_177",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    n_peaks = int(params[\"num_peaks\"])\n    n_aa = int(params[\"num_amino_acids\"])\n    n_assign = params[\"num_assignments\"]\n    peaks = range(n_peaks)\n    amino_acids = range(n_aa)\n    cost = {\n        (p, a): params[f\"cost_peak{p}_aa{a}\"]\n        for p in peaks\n        for a in amino_acids\n    }\n    model.x = pyo.Var(peaks, amino_acids, domain=pyo.Binary)\n\n    def objective_rule(mod):\n        return sum(cost[p, a] * mod.x[p, a] for p in peaks for a in amino_acids)\n\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def peak_limit(mod, p):\n        return sum(mod.x[p, a] for a in amino_acids) <= 1\n\n    model.peak_limit = pyo.Constraint(peaks, rule=peak_limit)\n\n    def aa_limit(mod, a):\n        return sum(mod.x[p, a] for p in peaks) <= 1\n\n    model.aa_limit = pyo.Constraint(amino_acids, rule=aa_limit)\n\n    model.assign_count = pyo.Constraint(\n        expr=sum(model.x[p, a] for p in peaks for a in amino_acids) == n_assign\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4604,
+ "output_tokens": 3122,
+ "thinking_tokens": 2675
+}

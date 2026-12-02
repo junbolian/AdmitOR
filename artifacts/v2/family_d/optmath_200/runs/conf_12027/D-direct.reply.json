@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_12027",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    min_producers = params[\"min_producers\"]\n    min_delivery = params[\"min_delivery\"]\n    cost = params[\"cost\"]\n\n    I = range(len(capacity))\n    J = range(len(demand))\n\n    model = pyo.ConcreteModel()\n\n    model.x = pyo.Var(I, J, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(I, J, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(cost[i][j] * mdl.x[i, j] for i in I for j in J)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cap_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in J) <= capacity[i]\n\n    model.capacity_con = pyo.Constraint(I, rule=cap_rule)\n\n    def dem_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in I) >= demand[j]\n\n    model.demand_con = pyo.Constraint(J, rule=dem_rule)\n\n    def minprod_rule(mdl, j):\n        return sum(mdl.y[i, j] for i in I) >= min_producers[j]\n\n    model.minprod_con = pyo.Constraint(J, rule=minprod_rule)\n\n    def min_del_rule(mdl, i, j):\n        return mdl.x[i, j] >= min_delivery[i] * mdl.y[i, j]\n\n    model.min_del_con = pyo.Constraint(I, J, rule=min_del_rule)\n\n    def max_del_rule(mdl, i, j):\n        return mdl.x[i, j] <= capacity[i] * mdl.y[i, j]\n\n    model.max_del_con = pyo.Constraint(I, J, rule=max_del_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4426,
+ "output_tokens": 3129,
+ "thinking_tokens": 2550
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_227",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    products = [1, 2, 3]\n    schools = [1, 2, 3, 4]\n    profit = {\n        (1, 1): params[\"profit_p1_s1\"],\n        (2, 1): params[\"profit_p2_s1\"],\n        (3, 1): params[\"profit_p3_s1\"],\n        (1, 2): params[\"profit_p1_s2\"],\n        (2, 2): params[\"profit_p2_s2\"],\n        (3, 2): params[\"profit_p3_s2\"],\n        (1, 3): params[\"profit_p1_s3\"],\n        (2, 3): params[\"profit_p2_s3\"],\n        (3, 3): params[\"profit_p3_s3\"],\n        (1, 4): params[\"profit_p1_s4\"],\n        (2, 4): params[\"profit_p2_s4\"],\n        (3, 4): params[\"profit_p3_s4\"],\n    }\n    demand = {\n        (1, 1): params[\"demand_p1_s1\"],\n        (2, 1): params[\"demand_p2_s1\"],\n        (3, 1): params[\"demand_p3_s1\"],\n        (1, 2): params[\"demand_p1_s2\"],\n        (2, 2): params[\"demand_p2_s2\"],\n        (3, 2): params[\"demand_p3_s2\"],\n        (1, 3): params[\"demand_p1_s3\"],\n        (2, 3): params[\"demand_p2_s3\"],\n        (3, 3): params[\"demand_p3_s3\"],\n        (1, 4): params[\"demand_p1_s4\"],\n        (2, 4): params[\"demand_p2_s4\"],\n        (3, 4): params[\"demand_p3_s4\"],\n    }\n    model.x = pyo.Var(products, schools, domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(\n        expr=sum(profit[p, s] * model.x[p, s] for p in products for s in schools),\n        sense=pyo.maximize,\n    )\n    def demand_rule(mdl, p, s):\n        return mdl.x[p, s] == demand[p, s]\n    model.demand_con = pyo.Constraint(products, schools, rule=demand_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4440,
+ "output_tokens": 2359,
+ "thinking_tokens": 1653
+}

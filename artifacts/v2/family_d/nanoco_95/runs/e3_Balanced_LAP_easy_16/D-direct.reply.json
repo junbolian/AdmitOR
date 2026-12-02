@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_Balanced_LAP_easy_16",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    costs = params[\"costs\"]\n    n = len(costs)\n    model = pyo.ConcreteModel()\n    model.drivers = pyo.RangeSet(0, n - 1)\n    model.routes = pyo.RangeSet(0, n - 1)\n    model.assign = pyo.Var(model.drivers, model.routes, domain=pyo.Binary)\n\n    def objective_rule(mdl):\n        return sum(costs[i][j] * mdl.assign[i, j] for i in mdl.drivers for j in mdl.routes)\n\n    model.total_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def one_route_per_driver(mdl, i):\n        return sum(mdl.assign[i, j] for j in mdl.routes) == 1\n\n    model.driver_assign = pyo.Constraint(model.drivers, rule=one_route_per_driver)\n\n    def one_driver_per_route(mdl, j):\n        return sum(mdl.assign[i, j] for i in mdl.drivers) == 1\n\n    model.route_assign = pyo.Constraint(model.routes, rule=one_driver_per_route)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4071,
+ "output_tokens": 2095,
+ "thinking_tokens": 1717
+}

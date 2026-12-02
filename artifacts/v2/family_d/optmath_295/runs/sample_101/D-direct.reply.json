@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_101",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    coverage_scores = params[\"coverage_scores\"]\n    num_centers = params[\"num_centers\"]\n    nodes = [0, 1, 2, 3, 4]\n    d = {}\n    idx = 0\n    for i in nodes:\n        for j in nodes:\n            if i != j:\n                d[(i, j)] = coverage_scores[idx]\n                idx += 1\n    pairs = [(i, j) for i in nodes for j in nodes if i != j]\n    model = pyo.ConcreteModel()\n    model.nodes = pyo.Set(initialize=nodes)\n    model.pairs = pyo.Set(initialize=pairs, dimen=2)\n    model.x = pyo.Var(model.nodes, domain=pyo.Binary)\n    model.z = pyo.Var(model.pairs, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(d[i, j] * model.z[i, j] for i, j in model.pairs),\n        sense=pyo.maximize,\n    )\n    model.center_count = pyo.Constraint(\n        expr=sum(model.x[i] for i in model.nodes) == num_centers\n    )\n    def z_le_xi(mdl, i, j):\n        return mdl.z[i, j] <= mdl.x[i]\n    model.z_le_xi = pyo.Constraint(model.pairs, rule=z_le_xi)\n    def z_le_xj(mdl, i, j):\n        return mdl.z[i, j] <= mdl.x[j]\n    model.z_le_xj = pyo.Constraint(model.pairs, rule=z_le_xj)\n    def z_ge_and(mdl, i, j):\n        return mdl.z[i, j] >= mdl.x[i] + mdl.x[j] - 1\n    model.z_ge_and = pyo.Constraint(model.pairs, rule=z_ge_and)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4547,
+ "output_tokens": 3070,
+ "thinking_tokens": 2503
+}

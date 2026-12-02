@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_211",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    cities = [0, 1, 2, 3, 4]\n    positions = [0, 1, 2, 3, 4]\n    arcs = [(i, j) for i in cities for j in cities if i != j]\n    cost = {(i, j): params[f\"cost_{i}_{j}\"] for (i, j) in arcs}\n\n    model.x = pyo.Var(arcs, domain=pyo.Binary)\n    model.visit = pyo.Var(cities, positions, domain=pyo.Binary)\n\n    def one_position(m, c):\n        return sum(m.visit[c, p] for p in positions) == 1\n    model.one_position = pyo.Constraint(cities, rule=one_position)\n\n    def one_city(m, p):\n        return sum(m.visit[c, p] for c in cities) == 1\n    model.one_city = pyo.Constraint(positions, rule=one_city)\n\n    def depart_once(m, i):\n        return sum(m.x[i, j] for j in cities if j != i) == 1\n    model.depart_once = pyo.Constraint(cities, rule=depart_once)\n\n    def arrive_once(m, j):\n        return sum(m.x[i, j] for i in cities if i != j) == 1\n    model.arrive_once = pyo.Constraint(cities, rule=arrive_once)\n\n    model.successive = pyo.ConstraintList()\n    for p in positions:\n        nxt = (p + 1) % 5\n        for i in cities:\n            for j in cities:\n                if i != j:\n                    model.successive.add(\n                        model.x[i, j] >= model.visit[i, p] + model.visit[j, nxt] - 1\n                    )\n\n    model.obj = pyo.Objective(\n        expr=sum(cost[i, j] * model.x[i, j] for (i, j) in arcs),\n        sense=pyo.minimize,\n    )\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'failed'}\n```",
+ "input_tokens": 4512,
+ "output_tokens": 14088,
+ "thinking_tokens": 13501
+}

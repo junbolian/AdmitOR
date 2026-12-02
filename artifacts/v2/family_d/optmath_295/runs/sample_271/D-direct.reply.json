@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_271",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    expected_returns = params[\"expected_returns\"]\n    min_return = params[\"min_return\"]\n    max_weight = params[\"max_weight\"]\n    budget = params[\"budget\"]\n    cov_0_1 = params[\"cov_0_1\"]\n    cov_0_2 = params[\"cov_0_2\"]\n    covariance_scale = params[\"covariance_scale\"]\n\n    n = 6\n    base_cov = [\n        [0.25, 0.02, 0.03, 0.015, 0.018, 0.025],\n        [0.02, 0.20, 0.012, 0.010, 0.011, 0.014],\n        [0.03, 0.012, 0.30, 0.013, 0.016, 0.020],\n        [0.015, 0.010, 0.013, 0.22, 0.009, 0.012],\n        [0.018, 0.011, 0.016, 0.009, 0.18, 0.015],\n        [0.025, 0.014, 0.020, 0.012, 0.015, 0.28],\n    ]\n    cov = [[base_cov[i][j] * covariance_scale for j in range(n)] for i in range(n)]\n    cov[0][1] = cov_0_1\n    cov[1][0] = cov_0_1\n    cov[0][2] = cov_0_2\n    cov[2][0] = cov_0_2\n\n    model = pyo.ConcreteModel()\n    model.assets = pyo.RangeSet(0, n - 1)\n    model.w = pyo.Var(model.assets, bounds=(0, max_weight))\n\n    def obj_rule(mdl):\n        return sum(cov[i][j] * mdl.w[i] * mdl.w[j] for i in range(n) for j in range(n))\n\n    model.variance = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def budget_rule(mdl):\n        return sum(mdl.w[i] for i in mdl.assets) == budget\n\n    model.budget_con = pyo.Constraint(rule=budget_rule)\n\n    def return_rule(mdl):\n        return sum(expected_returns[i] * mdl.w[i] for i in mdl.assets) >= min_return\n\n    model.min_return_con = pyo.Constraint(rule=return_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.variance))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3982,
+ "output_tokens": 14354,
+ "thinking_tokens": 13641
+}

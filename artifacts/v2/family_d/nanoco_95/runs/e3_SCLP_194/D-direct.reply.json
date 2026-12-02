@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_SCLP_194",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    establishment_cost = params[\"establishment_cost\"]\n    coverage_radius = params[\"coverage_radius\"]\n    distance_matrix = params[\"distance_matrix\"]\n\n    num_depots = len(establishment_cost)\n    num_communities = len(distance_matrix)\n\n    model = pyo.ConcreteModel()\n    model.depots = pyo.RangeSet(0, num_depots - 1)\n    model.communities = pyo.RangeSet(0, num_communities - 1)\n    model.opened = pyo.Var(model.depots, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(establishment_cost[j] * mdl.opened[j] for j in mdl.depots)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cover_rule(mdl, i):\n        return sum(mdl.opened[j] for j in mdl.depots if distance_matrix[i][j] <= coverage_radius) >= 1\n    model.cover = pyo.Constraint(model.communities, rule=cover_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except (ValueError, TypeError):\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5195,
+ "output_tokens": 2712,
+ "thinking_tokens": 2350
+}

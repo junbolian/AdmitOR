@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_mTSP_easy_162",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    num_vehicles = params[\"num_vehicles\"]\n    num_customers = params[\"num_customers\"]\n    _ = params[\"depot_x\"]\n    _ = params[\"depot_y\"]\n    _ = params[\"coord_x\"]\n    _ = params[\"coord_y\"]\n    distance_matrix = params[\"distance_matrix\"]\n\n    model = pyo.ConcreteModel()\n    nodes = range(num_customers + 1)\n    customers = range(1, num_customers + 1)\n\n    model.x = pyo.Var(nodes, nodes, domain=pyo.Binary)\n    model.u = pyo.Var(customers, domain=pyo.NonNegativeReals, bounds=(1, num_customers))\n\n    def obj_rule(m):\n        return sum(distance_matrix[i][j] * m.x[i, j] for i in nodes for j in nodes if i != j)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def no_loop_rule(m, i):\n        return m.x[i, i] == 0\n    model.no_loop = pyo.Constraint(nodes, rule=no_loop_rule)\n\n    def leave_customer_rule(m, i):\n        return sum(m.x[i, j] for j in nodes if j != i) == 1\n    model.leave_customer = pyo.Constraint(customers, rule=leave_customer_rule)\n\n    def enter_customer_rule(m, j):\n        return sum(m.x[i, j] for i in nodes if i != j) == 1\n    model.enter_customer = pyo.Constraint(customers, rule=enter_customer_rule)\n\n    def leave_depot_rule(m):\n        return sum(m.x[0, j] for j in customers) == num_vehicles\n    model.leave_depot = pyo.Constraint(rule=leave_depot_rule)\n\n    def enter_depot_rule(m):\n        return sum(m.x[i, 0] for i in customers) == num_vehicles\n    model.enter_depot = pyo.Constraint(rule=enter_depot_rule)\n\n    def mtz_rule(m, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return m.u[i] - m.u[j] + num_customers * m.x[i, j] <= num_customers - 1\n    model.mtz = pyo.Constraint(customers, customers, rule=mtz_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4376,
+ "output_tokens": 9901,
+ "thinking_tokens": 9207
+}

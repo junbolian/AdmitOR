@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_119",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    products = range(4)\n    periods = range(6)\n    machines = range(3)\n    profit = params[\"profit_per_unit\"]\n    hold_cost = params[\"holding_cost\"]\n    capacity = params[\"machine_capacity\"]\n    time_req = params[\"machine_time_req\"]\n    inv_limit = params[\"inventory_limit\"]\n    sales_lim = params[\"sales_limit\"]\n    target = params[\"target_inventory\"]\n    down_t = params[\"borer_downtime_period\"]\n    model.produce = pyo.Var(products, periods, domain=pyo.NonNegativeReals)\n    model.inventory = pyo.Var(products, periods, domain=pyo.NonNegativeReals)\n    model.sell = pyo.Var(products, periods, domain=pyo.NonNegativeReals)\n    def objective_rule(mdl):\n        return (sum(profit[p] * mdl.sell[p, t] for p in products for t in periods)\n                - hold_cost * sum(mdl.inventory[p, t] for p in products for t in periods))\n    model.obj = pyo.Objective(rule=objective_rule, sense=pyo.maximize)\n    def balance_rule(mdl, p, t):\n        if t == 0:\n            return mdl.produce[p, t] == mdl.sell[p, t] + mdl.inventory[p, t]\n        return mdl.inventory[p, t - 1] + mdl.produce[p, t] == mdl.sell[p, t] + mdl.inventory[p, t]\n    model.balance_con = pyo.Constraint(products, periods, rule=balance_rule)\n    def inventory_limit_rule(mdl, p, t):\n        return mdl.inventory[p, t] <= inv_limit\n    model.inventory_limit_con = pyo.Constraint(products, periods, rule=inventory_limit_rule)\n    def sales_limit_rule(mdl, p, t):\n        return mdl.sell[p, t] <= sales_lim[p][t]\n    model.sales_limit_con = pyo.Constraint(products, periods, rule=sales_limit_rule)\n    def capacity_rule(mdl, mach, t):\n        used = sum(time_req[mach][p] * mdl.produce[p, t] for p in products)\n        avail = 0.0 if (mach == 2 and t == down_t) else capacity[mach]\n        return used <= avail\n    model.capacity_con = pyo.Constraint(machines, periods, rule=capacity_rule)\n    def target_rule(mdl, p):\n        return mdl.inventory[p, 5] == target\n    model.target_con = pyo.Constraint(products, rule=target_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4569,
+ "output_tokens": 20171,
+ "thinking_tokens": 19423
+}

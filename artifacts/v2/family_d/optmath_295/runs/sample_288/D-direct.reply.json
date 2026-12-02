@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_288",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    resource_weights = params[\"resource_weights\"]\n    center_capacity = params[\"center_capacity\"]\n    num_resources = params[\"num_resources\"]\n    num_centers_available = params[\"num_centers_available\"]\n\n    model = pyo.ConcreteModel()\n    model.resources = pyo.Set(initialize=range(num_resources))\n    model.centers = pyo.Set(initialize=range(num_centers_available))\n\n    model.x = pyo.Var(model.resources, model.centers, domain=pyo.Binary)\n    model.y = pyo.Var(model.centers, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(mdl.y[c] for c in mdl.centers)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def assign_rule(mdl, r):\n        return sum(mdl.x[r, c] for c in mdl.centers) == 1\n    model.assign = pyo.Constraint(model.resources, rule=assign_rule)\n\n    def cap_rule(mdl, c):\n        return sum(resource_weights[r] * mdl.x[r, c] for r in mdl.resources) <= center_capacity * mdl.y[c]\n    model.cap = pyo.Constraint(model.centers, rule=cap_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 3853,
+ "output_tokens": 3042,
+ "thinking_tokens": 2626
+}

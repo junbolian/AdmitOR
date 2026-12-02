@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_26519",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    employee_capacity = params[\"employee_capacity\"]\n    project_demand = params[\"project_demand\"]\n    allocation_limit = params[\"allocation_limit\"]\n    cost_per_hour = params[\"cost_per_hour\"]\n\n    E = range(len(employee_capacity))\n    P = range(len(project_demand))\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(E, P, domain=pyo.NonNegativeReals)\n\n    model.capacity = pyo.Constraint(\n        E,\n        rule=lambda mod, e: sum(mod.x[e, p] for p in P) <= employee_capacity[e],\n    )\n    model.demand = pyo.Constraint(\n        P,\n        rule=lambda mod, p: sum(mod.x[e, p] for e in E) == project_demand[p],\n    )\n    model.alloc_limit = pyo.Constraint(\n        E,\n        P,\n        rule=lambda mod, e, p: mod.x[e, p] <= allocation_limit[e][p],\n    )\n    model.objective = pyo.Objective(\n        expr=sum(cost_per_hour[e][p] * model.x[e, p] for e in E for p in P),\n        sense=pyo.minimize,\n    )\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 5083,
+ "output_tokens": 2489,
+ "thinking_tokens": 2082
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_170127",
+ "family": "D",
+ "call": "revision",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    availability = [int(v) for v in params[\"availability\"]]\n    demand = [float(v) for v in params[\"demand\"]]\n    capacity = [[float(v) for v in row] for row in params[\"capacity\"]]\n    cost = [[float(v) for v in row] for row in params[\"cost\"]]\n\n    n_ac = len(availability)\n    n_rt = len(demand)\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_ac - 1)\n    model.J = pyo.RangeSet(0, n_rt - 1)\n\n    # Finite bounds are required so HiGHS records integrality correctly\n    # (unbounded integer vars can be reported as infeasible_or_unbounded).\n    model.x = pyo.Var(\n        model.I,\n        model.J,\n        domain=pyo.NonNegativeIntegers,\n        bounds=lambda mdl, i, j: (0, availability[i]),\n    )\n\n    model.obj = pyo.Objective(\n        expr=pyo.quicksum(\n            cost[i][j] * model.x[i, j] for i in model.I for j in model.J\n        ),\n        sense=pyo.minimize,\n    )\n\n    def avail_rule(mdl, i):\n        return pyo.quicksum(mdl.x[i, j] for j in mdl.J) <= availability[i]\n\n    model.availability_con = pyo.Constraint(model.I, rule=avail_rule)\n\n    def demand_rule(mdl, j):\n        return pyo.quicksum(capacity[i][j] * mdl.x[i, j] for i in mdl.I) >= demand[j]\n\n    model.demand_con = pyo.Constraint(model.J, rule=demand_rule)\n\n    solver = Highs()\n    solver.highs_options[\"presolve\"] = \"off\"\n    solver.highs_options[\"allow_unbounded_or_infeasible\"] = False\n    solver.solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except (ValueError, TypeError):\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4883,
+ "output_tokens": 27496,
+ "thinking_tokens": 26929
+}

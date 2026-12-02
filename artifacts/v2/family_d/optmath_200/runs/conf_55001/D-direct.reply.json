@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_55001",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    participants = range(5)\n    cars = range(5)\n    prefs = [\n        params[\"preference_p0\"],\n        params[\"preference_p1\"],\n        params[\"preference_p2\"],\n        params[\"preference_p3\"],\n        params[\"preference_p4\"],\n    ]\n    p_caps = [\n        params[\"participant_0_capacity\"],\n        params[\"participant_1_capacity\"],\n        params[\"participant_2_capacity\"],\n        params[\"participant_3_capacity\"],\n        params[\"participant_4_capacity\"],\n    ]\n    c_caps = [\n        params[\"car_0_capacity\"],\n        params[\"car_1_capacity\"],\n        params[\"car_2_capacity\"],\n        params[\"car_3_capacity\"],\n        params[\"car_4_capacity\"],\n    ]\n    weight = params[\"objective_weight_per_assignment\"]\n\n    model.x = pyo.Var(participants, cars, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return weight * sum(mdl.x[p, c] for p in participants for c in cars)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def pref_rule(mdl, p, c):\n        return mdl.x[p, c] <= prefs[p][c]\n\n    model.pref_con = pyo.Constraint(participants, cars, rule=pref_rule)\n\n    def p_cap_rule(mdl, p):\n        return sum(mdl.x[p, c] for c in cars) <= p_caps[p]\n\n    model.p_cap_con = pyo.Constraint(participants, rule=p_cap_rule)\n\n    def c_cap_rule(mdl, c):\n        return sum(mdl.x[p, c] for p in participants) <= c_caps[c]\n\n    model.c_cap_con = pyo.Constraint(cars, rule=c_cap_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4780,
+ "output_tokens": 2633,
+ "thinking_tokens": 2079
+}

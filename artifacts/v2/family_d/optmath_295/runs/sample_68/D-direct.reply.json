@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_68",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    vehicles = [1, 2, 3, 4, 5, 6]\n    costs = {\n        1: params[\"vehicle_cost_1\"],\n        2: params[\"vehicle_cost_2\"],\n        3: params[\"vehicle_cost_3\"],\n        4: params[\"vehicle_cost_4\"],\n        5: params[\"vehicle_cost_5\"],\n        6: params[\"vehicle_cost_6\"],\n    }\n    model.x = pyo.Var(vehicles, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(costs[i] * model.x[i] for i in vehicles),\n        sense=pyo.minimize,\n    )\n    model.route1 = pyo.Constraint(expr=model.x[6] >= 1)\n    model.route2 = pyo.Constraint(expr=model.x[2] + model.x[4] + model.x[6] >= 1)\n    model.route3 = pyo.Constraint(expr=model.x[1] + model.x[3] + model.x[4] >= 1)\n    model.route4 = pyo.Constraint(expr=model.x[3] >= 1)\n    model.route5 = pyo.Constraint(expr=model.x[1] + model.x[5] + model.x[6] >= 1)\n    model.route6 = pyo.Constraint(expr=model.x[1] + model.x[4] >= 1)\n    model.route7 = pyo.Constraint(expr=model.x[3] + model.x[5] >= 1)\n    model.route8 = pyo.Constraint(expr=model.x[4] >= 1)\n    model.route9 = pyo.Constraint(expr=model.x[3] + model.x[5] + model.x[6] >= 1)\n    model.route10 = pyo.Constraint(expr=model.x[4] + model.x[5] + model.x[6] >= 1)\n    model.route11 = pyo.Constraint(expr=model.x[3] + model.x[4] >= 1)\n    model.route12 = pyo.Constraint(expr=model.x[1] + model.x[3] + model.x[5] + model.x[6] >= 1)\n    model.route13 = pyo.Constraint(expr=model.x[3] + model.x[4] + model.x[6] >= 1)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4358,
+ "output_tokens": 2631,
+ "thinking_tokens": 1931
+}

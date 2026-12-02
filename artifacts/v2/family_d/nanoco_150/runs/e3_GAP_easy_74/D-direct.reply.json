@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_GAP_easy_74",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    labor_limit_S1 = params[\"labor_limit_S1\"]\n    labor_limit_S2 = params[\"labor_limit_S2\"]\n    labor_limit_S3 = params[\"labor_limit_S3\"]\n    labor_req = params[\"labor_req\"]\n    bid_price = params[\"bid_price\"]\n    num_subcontractors = params[\"num_subcontractors\"]\n    num_phases = params[\"num_phases\"]\n\n    labor_limits = [labor_limit_S1, labor_limit_S2, labor_limit_S3]\n\n    model = pyo.ConcreteModel()\n    model.S = pyo.RangeSet(0, num_subcontractors - 1)\n    model.P = pyo.RangeSet(0, num_phases - 1)\n    model.x = pyo.Var(model.S, model.P, domain=pyo.Binary)\n\n    def obj_rule(mdl):\n        return sum(bid_price[s][p] * mdl.x[s, p] for s in mdl.S for p in mdl.P)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def assign_rule(mdl, p):\n        return sum(mdl.x[s, p] for s in mdl.S) == 1\n    model.assign_con = pyo.Constraint(model.P, rule=assign_rule)\n\n    def labor_rule(mdl, s):\n        return sum(labor_req[s][p] * mdl.x[s, p] for p in mdl.P) <= labor_limits[s]\n    model.labor_con = pyo.Constraint(model.S, rule=labor_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4504,
+ "output_tokens": 4305,
+ "thinking_tokens": 3805
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_64279",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    T = 6\n    M = range(T)\n    pc = params[\"production_cost\"]\n    fc = params[\"fixed_order_cost\"]\n    hc = params[\"holding_cost\"]\n    bc = params[\"backlog_cost\"]\n    dem = params[\"demand\"]\n    cap = params[\"production_capacity\"]\n\n    model.order = pyo.Var(M, domain=pyo.Binary)\n    model.produce = pyo.Var(M, domain=pyo.NonNegativeReals)\n    model.inv = pyo.Var(M, domain=pyo.NonNegativeReals)\n    model.back = pyo.Var(M, domain=pyo.NonNegativeReals)\n\n    def cap_rule(mod, t):\n        return mod.produce[t] <= cap * mod.order[t]\n    model.cap_con = pyo.Constraint(M, rule=cap_rule)\n\n    def bal_rule(mod, t):\n        prev = 0 if t == 0 else mod.inv[t - 1] - mod.back[t - 1]\n        return mod.inv[t] - mod.back[t] == prev + mod.produce[t] - dem[t]\n    model.bal_con = pyo.Constraint(M, rule=bal_rule)\n\n    model.end_inv = pyo.Constraint(expr=model.inv[T - 1] == 0)\n    model.end_back = pyo.Constraint(expr=model.back[T - 1] == 0)\n\n    def obj_rule(mod):\n        return sum(\n            pc[t] * mod.produce[t]\n            + fc[t] * mod.order[t]\n            + hc[t] * mod.inv[t]\n            + bc[t] * mod.back[t]\n            for t in M\n        )\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4181,
+ "output_tokens": 7283,
+ "thinking_tokens": 6731
+}

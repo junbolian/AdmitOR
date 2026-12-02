@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_29233",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    weight = params[\"preference_edge_value\"]\n    model = pyo.ConcreteModel()\n    allowed = [(1, 1), (2, 0), (2, 3), (2, 4), (3, 0), (4, 1), (4, 3)]\n    model.x = pyo.Var(allowed, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=weight * sum(model.x[i, j] for (i, j) in allowed),\n        sense=pyo.maximize,\n    )\n    model.participant_con = pyo.ConstraintList()\n    for p in range(7):\n        cars_p = [j for (i, j) in allowed if i == p]\n        if cars_p:\n            model.participant_con.add(sum(model.x[p, j] for j in cars_p) <= 1)\n    model.car_con = pyo.ConstraintList()\n    for c in range(5):\n        parts_c = [i for (i, j) in allowed if j == c]\n        if parts_c:\n            model.car_con.add(sum(model.x[i, c] for i in parts_c) <= 1)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4173,
+ "output_tokens": 3101,
+ "thinking_tokens": 2715
+}

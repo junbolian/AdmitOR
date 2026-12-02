@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_BCP_23",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport math\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    weight_0_3 = params[\"weight_0_3\"]\n    weight_1_5 = params[\"weight_1_5\"]\n    weight_2_4 = params[\"weight_2_4\"]\n    weight_3_4 = params[\"weight_3_4\"]\n    weights = {\n        (0, 3): weight_0_3,\n        (1, 5): weight_1_5,\n        (2, 4): weight_2_4,\n        (3, 4): weight_3_4,\n    }\n    max_w = max(weights.values())\n    S = math.ceil(max(max_w, 0))\n    UB = 5 * S\n    BIG = UB + S\n    model = pyo.ConcreteModel()\n    model.platforms = pyo.RangeSet(0, 5)\n    model.x = pyo.Var(model.platforms, domain=pyo.NonNegativeIntegers, bounds=(0, UB))\n    model.max_index = pyo.Var(domain=pyo.NonNegativeIntegers, bounds=(0, UB))\n    def ub_rule(m, i):\n        return m.x[i] <= m.max_index\n    model.ub_cons = pyo.Constraint(model.platforms, rule=ub_rule)\n    model.obj = pyo.Objective(expr=model.max_index, sense=pyo.minimize)\n    edge_list = [(0, 3), (1, 5), (2, 4), (3, 4)]\n    model.edges = pyo.Set(initialize=edge_list, dimen=2)\n    model.delta = pyo.Var(model.edges, domain=pyo.Binary)\n    def sep1_rule(m, u, v):\n        d = weights[(u, v)]\n        return m.x[u] >= m.x[v] + d - BIG * (1 - m.delta[u, v])\n    def sep2_rule(m, u, v):\n        d = weights[(u, v)]\n        return m.x[v] >= m.x[u] + d - BIG * m.delta[u, v]\n    model.sep1 = pyo.Constraint(model.edges, rule=sep1_rule)\n    model.sep2 = pyo.Constraint(model.edges, rule=sep2_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4091,
+ "output_tokens": 15620,
+ "thinking_tokens": 14974
+}

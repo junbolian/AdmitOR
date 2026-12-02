@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_59",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_setup_cost = params[\"fixed_setup_cost\"]\n    variable_production_cost = params[\"variable_production_cost\"]\n    inventory_holding_cost = params[\"inventory_holding_cost\"]\n    backlogging_cost = params[\"backlogging_cost\"]\n    demand = params[\"demand\"]\n    production_capacity = params[\"production_capacity\"]\n\n    model = pyo.ConcreteModel()\n    model.T = pyo.Set(initialize=range(1, 7))\n\n    model.y = pyo.Var(model.T, domain=pyo.Binary)\n    model.x = pyo.Var(model.T, domain=pyo.NonNegativeReals)\n    model.I = pyo.Var(model.T, domain=pyo.NonNegativeReals)\n    model.B = pyo.Var(model.T, domain=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(\n            fixed_setup_cost[t - 1] * m.y[t]\n            + variable_production_cost[t - 1] * m.x[t]\n            + inventory_holding_cost[t - 1] * m.I[t]\n            + backlogging_cost[t - 1] * m.B[t]\n            for t in m.T\n        )\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cap_rule(m, t):\n        return m.x[t] <= production_capacity * m.y[t]\n    model.cap = pyo.Constraint(model.T, rule=cap_rule)\n\n    def balance_rule(m, t):\n        I_prev = m.I[t - 1] if t > 1 else 0.0\n        B_prev = m.B[t - 1] if t > 1 else 0.0\n        return I_prev + m.x[t] + m.B[t] == demand[t - 1] + m.I[t] + B_prev\n    model.balance = pyo.Constraint(model.T, rule=balance_rule)\n\n    model.final_I = pyo.Constraint(expr=model.I[6] == 0)\n    model.final_B = pyo.Constraint(expr=model.B[6] == 0)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4686,
+ "output_tokens": 7471,
+ "thinking_tokens": 6825
+}

@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_SM_easy_199",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    men_preferences = params[\"men_preferences\"]\n    women_preferences = params[\"women_preferences\"]\n    num_men = params[\"num_men\"]\n    num_women = params[\"num_women\"]\n\n    men = range(num_men)\n    women = range(num_women)\n\n    rank_m = [[0] * num_women for _ in men]\n    for m in men:\n        for pos, w in enumerate(men_preferences[m]):\n            rank_m[m][w] = pos\n\n    rank_w = [[0] * num_men for _ in women]\n    for w in women:\n        for pos, m in enumerate(women_preferences[w]):\n            rank_w[w][m] = pos\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(men, women, domain=pyo.Binary)\n\n    def obj_rule(model):\n        return sum(\n            (rank_m[m][w] + rank_w[w][m]) * model.x[m, w]\n            for m in men for w in women\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def man_match(model, m):\n        return sum(model.x[m, w] for w in women) == 1\n\n    model.man_con = pyo.Constraint(men, rule=man_match)\n\n    def woman_match(model, w):\n        return sum(model.x[m, w] for m in men) == 1\n\n    model.woman_con = pyo.Constraint(women, rule=woman_match)\n\n    def stability_rule(model, m, w):\n        better_or_eq_w = [wp for wp in women if rank_m[m][wp] <= rank_m[m][w]]\n        better_or_eq_m = [mp for mp in men if rank_w[w][mp] <= rank_w[w][m]]\n        return (\n            sum(model.x[m, wp] for wp in better_or_eq_w)\n            + sum(model.x[mp, w] for mp in better_or_eq_m)\n            >= 1\n        )\n\n    model.stability = pyo.Constraint(men, women, rule=stability_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 4497,
+ "output_tokens": 4006,
+ "thinking_tokens": 3366
+}

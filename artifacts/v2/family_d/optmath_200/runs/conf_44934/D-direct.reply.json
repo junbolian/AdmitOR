@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_44934",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    n_lines = len(params[\"fixed_cost\"])\n    n_ods = len(params[\"demand\"])\n    lines = range(n_lines)\n    ods = range(n_ods)\n\n    model.y = pyo.Var(lines, domain=pyo.Binary)\n    model.freq = pyo.Var(lines, domain=pyo.NonNegativeReals)\n    model.unmet = pyo.Var(ods, domain=pyo.NonNegativeReals)\n\n    def objective_rule(m):\n        fixed = sum(params[\"fixed_cost\"][i] * m.y[i] for i in lines)\n        oper = sum(params[\"operational_cost_per_freq\"][i] * m.freq[i] for i in lines)\n        pen = sum(params[\"penalty_unmet\"][j] * m.unmet[j] for j in ods)\n        return fixed + oper + pen\n    model.total_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def min_freq_rule(m, i):\n        return m.freq[i] >= params[\"min_frequency\"] * m.y[i]\n    model.min_freq_con = pyo.Constraint(lines, rule=min_freq_rule)\n\n    def max_freq_rule(m, i):\n        return m.freq[i] <= params[\"max_frequency\"] * m.y[i]\n    model.max_freq_con = pyo.Constraint(lines, rule=max_freq_rule)\n\n    def resource_rule(m):\n        return sum(params[\"resource_usage_per_trip\"][i] * m.freq[i] for i in lines) <= params[\"total_resource_budget\"]\n    model.resource_con = pyo.Constraint(rule=resource_rule)\n\n    def cover_rule(m, j):\n        cap = sum(params[\"capacity_per_trip\"][i] * m.freq[i] for i in lines)\n        return cap + m.unmet[j] >= params[\"demand\"][j]\n    model.cover_con = pyo.Constraint(ods, rule=cover_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4752,
+ "output_tokens": 18635,
+ "thinking_tokens": 18031
+}

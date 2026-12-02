@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_TSP_easy_215",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    distance_matrix = params[\"distance_matrix\"]\n    node0_coords = params[\"node0_coords\"]\n    node1_coords = params[\"node1_coords\"]\n    node2_coords = params[\"node2_coords\"]\n    node3_coords = params[\"node3_coords\"]\n    node4_coords = params[\"node4_coords\"]\n    node5_coords = params[\"node5_coords\"]\n    node6_coords = params[\"node6_coords\"]\n    node7_coords = params[\"node7_coords\"]\n    node8_coords = params[\"node8_coords\"]\n\n    model = pyo.ConcreteModel()\n    N = range(9)\n    C = range(1, 9)\n\n    model.x = pyo.Var(N, N, domain=pyo.Binary)\n    model.u = pyo.Var(C, domain=pyo.NonNegativeReals, bounds=(1, 8))\n\n    def no_loop_rule(m, i):\n        return m.x[i, i] == 0\n    model.no_loop = pyo.Constraint(N, rule=no_loop_rule)\n\n    def out_rule(m, i):\n        return sum(m.x[i, j] for j in N if j != i) == 1\n    model.out_degree = pyo.Constraint(N, rule=out_rule)\n\n    def in_rule(m, i):\n        return sum(m.x[j, i] for j in N if j != i) == 1\n    model.in_degree = pyo.Constraint(N, rule=in_rule)\n\n    def mtz_rule(m, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return m.u[i] - m.u[j] + 8 * m.x[i, j] <= 7\n    model.mtz = pyo.Constraint(C, C, rule=mtz_rule)\n\n    def obj_rule(m):\n        return sum(distance_matrix[i][j] * m.x[i, j] for i in N for j in N if i != j)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4760,
+ "output_tokens": 6462,
+ "thinking_tokens": 5839
+}

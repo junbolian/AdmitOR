@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_220",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    hubs = [0, 1, 2, 3, 4]\n    net_demand = {\n        0: params[\"demand_hub0\"],\n        1: params[\"demand_hub1\"],\n        2: -params[\"supply_hub2\"],\n        3: -params[\"supply_hub3\"],\n        4: -params[\"supply_hub4\"]\n    }\n    arcs_list = [(i, j) for i in hubs for j in hubs if i != j]\n    model.hubs = pyo.Set(initialize=hubs)\n    model.arcs = pyo.Set(initialize=arcs_list, dimen=2)\n    n_arcs = len(arcs_list)\n    f_range = params[\"fixed_cost_range\"]\n    v_range = params[\"variable_cost_range\"]\n    c_range = params[\"capacity_range\"]\n    fixed_cost = {}\n    var_cost = {}\n    cap = {}\n    for idx, (i, j) in enumerate(arcs_list):\n        frac = idx / (n_arcs - 1.0) if n_arcs > 1 else 0.0\n        fixed_cost[i, j] = f_range[0] + (f_range[1] - f_range[0]) * frac\n        var_cost[i, j] = v_range[0] + (v_range[1] - v_range[0]) * frac\n        cap[i, j] = c_range[0] + (c_range[1] - c_range[0]) * frac\n    model.flow = pyo.Var(model.arcs, domain=pyo.NonNegativeReals)\n    model.establish = pyo.Var(model.arcs, domain=pyo.Binary)\n    def objective_rule(mod):\n        return sum(fixed_cost[i, j] * mod.establish[i, j] + var_cost[i, j] * mod.flow[i, j]\n                   for i, j in mod.arcs)\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n    def capacity_rule(mod, i, j):\n        return mod.flow[i, j] <= cap[i, j] * mod.establish[i, j]\n    model.capacity_limit = pyo.Constraint(model.arcs, rule=capacity_rule)\n    def flow_balance_rule(mod, h):\n        inflow = sum(mod.flow[i, h] for i in mod.hubs if i != h)\n        outflow = sum(mod.flow[h, j] for j in mod.hubs if j != h)\n        return inflow - outflow == net_demand[h]\n    model.flow_balance = pyo.Constraint(model.hubs, rule=flow_balance_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4023,
+ "output_tokens": 12621,
+ "thinking_tokens": 11862
+}

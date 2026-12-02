@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_OSSP_175",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\n\ndef solve(params):\n    processing_times = params[\"processing_times\"]\n    jobs = [0, 1, 2]\n    machines = [0, 1, 2]\n    p = {(j, m): processing_times[j][m] for j in jobs for m in machines}\n    bigM = sum(p.values())\n    job_pairs = [(j1, j2) for j1 in jobs for j2 in jobs if j1 < j2]\n    mach_pairs = [(m1, m2) for m1 in machines for m2 in machines if m1 < m2]\n\n    model = pyo.ConcreteModel()\n    model.JP = pyo.Set(initialize=job_pairs, dimen=2)\n    model.MP = pyo.Set(initialize=mach_pairs, dimen=2)\n    model.S = pyo.Var(jobs, machines, domain=pyo.NonNegativeReals)\n    model.Cmax = pyo.Var(domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(model.JP, machines, domain=pyo.Binary)\n    model.z = pyo.Var(jobs, model.MP, domain=pyo.Binary)\n\n    def mach_before(model, j1, j2, m):\n        return model.S[j1, m] + p[j1, m] <= model.S[j2, m] + bigM * (1 - model.y[j1, j2, m])\n    model.mach_before = pyo.Constraint(model.JP, machines, rule=mach_before)\n\n    def mach_after(model, j1, j2, m):\n        return model.S[j2, m] + p[j2, m] <= model.S[j1, m] + bigM * model.y[j1, j2, m]\n    model.mach_after = pyo.Constraint(model.JP, machines, rule=mach_after)\n\n    def job_before(model, j, m1, m2):\n        return model.S[j, m1] + p[j, m1] <= model.S[j, m2] + bigM * (1 - model.z[j, m1, m2])\n    model.job_before = pyo.Constraint(jobs, model.MP, rule=job_before)\n\n    def job_after(model, j, m1, m2):\n        return model.S[j, m2] + p[j, m2] <= model.S[j, m1] + bigM * model.z[j, m1, m2]\n    model.job_after = pyo.Constraint(jobs, model.MP, rule=job_after)\n\n    def cmax_constr(model, j, m):\n        return model.Cmax >= model.S[j, m] + p[j, m]\n    model.cmax_constr = pyo.Constraint(jobs, machines, rule=cmax_constr)\n\n    model.obj = pyo.Objective(expr=model.Cmax, sense=pyo.minimize)\n\n    from pyomo.contrib.appsi.solvers.highs import Highs\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 3952,
+ "output_tokens": 7691,
+ "thinking_tokens": 6885
+}

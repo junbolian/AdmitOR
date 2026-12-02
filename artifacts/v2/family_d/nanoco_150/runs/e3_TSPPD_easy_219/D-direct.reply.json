@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_TSPPD_easy_219",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    dist = params[\"distance_matrix\"]\n    _ = params[\"coords\"]\n    n = 7\n    nodes = list(range(n))\n    pairs = [(6, 3), (1, 5), (2, 4)]\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(nodes, nodes, domain=pyo.Binary)\n    def obj_rule(mdl):\n        return sum(dist[i][j] * mdl.x[i, j] for i in nodes for j in nodes if i != j)\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n    def out_degree(mdl, i):\n        return sum(mdl.x[i, j] for j in nodes if j != i) == 1\n    model.out_degree = pyo.Constraint(nodes, rule=out_degree)\n    def in_degree(mdl, i):\n        return sum(mdl.x[j, i] for j in nodes if j != i) == 1\n    model.in_degree = pyo.Constraint(nodes, rule=in_degree)\n    def fix_diag(mdl, i):\n        return mdl.x[i, i] == 0\n    model.fix_diag = pyo.Constraint(nodes, rule=fix_diag)\n    model.u = pyo.Var(range(1, n), bounds=(1, n - 1), domain=pyo.Reals)\n    def mtz_rule(mdl, i, j):\n        if i == j:\n            return pyo.Constraint.Skip\n        return mdl.u[i] - mdl.u[j] + (n - 1) * mdl.x[i, j] <= (n - 2)\n    model.mtz = pyo.Constraint(range(1, n), range(1, n), rule=mtz_rule)\n    def prec_rule(mdl, idx):\n        p, d = pairs[idx]\n        return mdl.u[p] + 1 <= mdl.u[d]\n    model.prec = pyo.Constraint(range(len(pairs)), rule=prec_rule)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4263,
+ "output_tokens": 8812,
+ "thinking_tokens": 8216
+}

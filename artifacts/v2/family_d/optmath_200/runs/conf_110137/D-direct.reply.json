@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_110137",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    profit = params[\"profit\"]\n    time_per_unit = params[\"time_per_unit\"]\n    time_capacity = params[\"time_capacity\"]\n    min_production = params[\"min_production\"]\n    max_production = params[\"max_production\"]\n\n    n = len(profit)\n    model = pyo.ConcreteModel()\n    model.products = pyo.RangeSet(0, n - 1)\n\n    def var_bounds(mdl, i):\n        return (min_production[i], max_production[i])\n\n    model.x = pyo.Var(model.products, bounds=var_bounds)\n\n    def obj_rule(mdl):\n        return sum(profit[i] * mdl.x[i] for i in mdl.products)\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)\n\n    def time_rule(mdl):\n        return sum(time_per_unit[i] * mdl.x[i] for i in mdl.products) <= time_capacity\n\n    model.time_capacity_con = pyo.Constraint(rule=time_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4512,
+ "output_tokens": 3123,
+ "thinking_tokens": 2767
+}

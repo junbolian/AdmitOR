@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_21",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    dist = params[\"distance\"]\n    k = params[\"num_facilities_open\"]\n    n = len(dist)\n    nodes = list(range(n))\n    pairs = [(i, j) for i in nodes for j in nodes if i != j]\n\n    model = pyo.ConcreteModel()\n    model.open_fac = pyo.Var(nodes, domain=pyo.Binary)\n    model.pair_sel = pyo.Var(pairs, domain=pyo.Binary)\n\n    model.total_dispersion = pyo.Objective(\n        expr=sum(dist[i][j] * model.pair_sel[i, j] for (i, j) in pairs),\n        sense=pyo.maximize,\n    )\n\n    model.exact_count = pyo.Constraint(\n        expr=sum(model.open_fac[i] for i in nodes) == k\n    )\n\n    def ub_from(mdl, i, j):\n        return mdl.pair_sel[i, j] <= mdl.open_fac[i]\n\n    def ub_to(mdl, i, j):\n        return mdl.pair_sel[i, j] <= mdl.open_fac[j]\n\n    def lb_both(mdl, i, j):\n        return mdl.pair_sel[i, j] >= mdl.open_fac[i] + mdl.open_fac[j] - 1\n\n    model.ub_i = pyo.Constraint(pairs, rule=ub_from)\n    model.ub_j = pyo.Constraint(pairs, rule=ub_to)\n    model.lb_ij = pyo.Constraint(pairs, rule=lb_both)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_dispersion))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4340,
+ "output_tokens": 4299,
+ "thinking_tokens": 3827
+}

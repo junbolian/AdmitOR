@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_GCP_82",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    nodes = list(range(12))\n    colors = list(range(12))\n    edges = [\n        (0, 1), (0, 4), (5, 8), (4, 9), (6, 9), (6, 8), (3, 10),\n        (5, 7), (0, 6), (6, 7), (8, 9), (2, 6), (0, 5), (9, 11),\n        (0, 8), (2, 11), (0, 11)\n    ]\n    model.x = pyo.Var(nodes, colors, domain=pyo.Binary)\n    model.y = pyo.Var(colors, domain=pyo.Binary)\n    model.obj = pyo.Objective(expr=sum(model.y[c] for c in colors), sense=pyo.minimize)\n    model.assign = pyo.Constraint(nodes, rule=lambda m, i: sum(m.x[i, c] for c in colors) == 1)\n    model.interfere = pyo.ConstraintList()\n    for u, v in edges:\n        for c in colors:\n            model.interfere.add(model.x[u, c] + model.x[v, c] <= 1)\n    model.used = pyo.Constraint(nodes, colors, rule=lambda m, i, c: m.x[i, c] <= m.y[c])\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible or failed'}\n```",
+ "input_tokens": 4007,
+ "output_tokens": 5042,
+ "thinking_tokens": 4597
+}

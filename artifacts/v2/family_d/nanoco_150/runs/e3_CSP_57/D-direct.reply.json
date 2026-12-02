@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_CSP_57",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport itertools\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    master_width = params[\"master_width\"]\n    order_quantities = params[\"order_quantities\"]\n    finished_widths = params[\"finished_widths\"]\n    n_items = len(finished_widths)\n    max_per_item = [master_width // w for w in finished_widths]\n    patterns = []\n    for combo in itertools.product(*[range(m + 1) for m in max_per_item]):\n        used = sum(c * w for c, w in zip(combo, finished_widths))\n        if 0 < used <= master_width:\n            patterns.append(combo)\n    model = pyo.ConcreteModel()\n    model.P = pyo.Set(initialize=list(range(len(patterns))))\n    model.I = pyo.RangeSet(0, n_items - 1)\n    model.x = pyo.Var(model.P, domain=pyo.NonNegativeIntegers)\n    def cover_rule(m, i):\n        return sum(patterns[p][i] * m.x[p] for p in m.P) == order_quantities[i]\n    model.cover = pyo.Constraint(model.I, rule=cover_rule)\n    model.obj = pyo.Objective(expr=sum(model.x[p] for p in model.P), sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 3974,
+ "output_tokens": 5752,
+ "thinking_tokens": 5339
+}

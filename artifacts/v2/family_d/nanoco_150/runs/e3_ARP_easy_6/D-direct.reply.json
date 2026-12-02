@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_ARP_easy_6",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    dist_matrix = params[\"distance_matrix\"]\n    x_coords = params[\"junction_coords_x\"]\n    y_coords = params[\"junction_coords_y\"]\n    num_j = params[\"num_junctions\"]\n    num_req_seg = params[\"num_required_segments\"]\n    depot_j = params[\"depot_junction\"]\n    req_segs = params[\"required_segments\"]\n\n    model = pyo.ConcreteModel()\n    nodes = range(num_j)\n    edges = [(i, j) for i in nodes for j in nodes if i < j]\n\n    req_set = set()\n    for seg in req_segs:\n        a, b = int(seg[0]), int(seg[1])\n        if a > b:\n            a, b = b, a\n        req_set.add((a, b))\n\n    model.x = pyo.Var(edges, domain=pyo.NonNegativeIntegers)\n    model.z = pyo.Var(nodes, domain=pyo.NonNegativeIntegers)\n\n    def degree_even(mod, k):\n        return sum(mod.x[i, j] for i, j in edges if i == k or j == k) == 2 * mod.z[k]\n\n    model.even_degree = pyo.Constraint(nodes, rule=degree_even)\n\n    model.cover_req = pyo.ConstraintList()\n    for i, j in req_set:\n        model.cover_req.add(model.x[i, j] >= 1)\n\n    def total_dist(mod):\n        return sum(dist_matrix[i][j] * mod.x[i, j] for i, j in edges)\n\n    model.objective = pyo.Objective(rule=total_dist, sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4549,
+ "output_tokens": 22225,
+ "thinking_tokens": 21717
+}

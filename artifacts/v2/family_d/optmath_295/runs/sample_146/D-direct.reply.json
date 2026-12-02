@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_146",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n    origins = range(4)\n    dests = range(4)\n    model = pyo.ConcreteModel()\n    model.flow = pyo.Var(origins, dests, domain=pyo.NonNegativeReals)\n    model.cap_con = pyo.Constraint(\n        origins, dests,\n        rule=lambda mod, i, j: mod.flow[i, j] <= capacity[i][j]\n    )\n    model.supply_con = pyo.Constraint(\n        origins,\n        rule=lambda mod, i: sum(mod.flow[i, j] for j in dests) == supply[i]\n    )\n    model.demand_con = pyo.Constraint(\n        dests,\n        rule=lambda mod, j: sum(mod.flow[i, j] for i in origins) == demand[j]\n    )\n    model.obj = pyo.Objective(\n        expr=sum(cost[i][j] * model.flow[i, j] for i in origins for j in dests),\n        sense=pyo.minimize\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4655,
+ "output_tokens": 2064,
+ "thinking_tokens": 1692
+}

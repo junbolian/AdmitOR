@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_AP_easy_1",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost = params[\"cost_matrix\"]\n    n = 5\n    model = pyo.ConcreteModel()\n    model.vms = pyo.RangeSet(0, n - 1)\n    model.nodes = pyo.RangeSet(0, n - 1)\n    model.assign = pyo.Var(model.vms, model.nodes, domain=pyo.Binary)\n\n    def total_cost(mod):\n        return sum(cost[i][j] * mod.assign[i, j] for i in mod.vms for j in mod.nodes)\n    model.total_cost = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    def one_node_per_vm(mod, i):\n        return sum(mod.assign[i, j] for j in mod.nodes) == 1\n    model.vm_to_one = pyo.Constraint(model.vms, rule=one_node_per_vm)\n\n    def one_vm_per_node(mod, j):\n        return sum(mod.assign[i, j] for i in mod.vms) == 1\n    model.node_to_one = pyo.Constraint(model.nodes, rule=one_vm_per_node)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4124,
+ "output_tokens": 2217,
+ "thinking_tokens": 1835
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_60138",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n    demand = params[\"demand\"]\n    min_contributors = params[\"min_contributors\"]\n    min_delivery = params[\"min_delivery\"]\n\n    P = range(len(capacity))\n    C = range(len(demand))\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(P, C, domain=pyo.NonNegativeReals)\n    model.y = pyo.Var(P, C, domain=pyo.Binary)\n\n    model.obj = pyo.Objective(\n        expr=sum(cost[p][c] * model.x[p, c] for p in P for c in C),\n        sense=pyo.minimize,\n    )\n\n    model.producer_capacity = pyo.ConstraintList()\n    for p in P:\n        model.producer_capacity.add(sum(model.x[p, c] for c in C) <= capacity[p])\n\n    model.contract_demand = pyo.ConstraintList()\n    for c in C:\n        model.contract_demand.add(sum(model.x[p, c] for p in P) >= demand[c])\n\n    model.min_producers = pyo.ConstraintList()\n    for c in C:\n        model.min_producers.add(sum(model.y[p, c] for p in P) >= min_contributors[c])\n\n    model.min_energy = pyo.ConstraintList()\n    for p in P:\n        for c in C:\n            model.min_energy.add(model.x[p, c] >= min_delivery[p] * model.y[p, c])\n\n    model.link_upper = pyo.ConstraintList()\n    for p in P:\n        for c in C:\n            model.link_upper.add(model.x[p, c] <= capacity[p] * model.y[p, c])\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4440,
+ "output_tokens": 7130,
+ "thinking_tokens": 6592
+}

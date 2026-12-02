@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_18",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    warehouses = range(6)\n    stores = range(6)\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(warehouses, stores, domain=pyo.NonNegativeReals)\n    model.obj = pyo.Objective(\n        expr=sum(cost[i][j] * model.x[i, j] for i in warehouses for j in stores),\n        sense=pyo.minimize,\n    )\n    model.supply_con = pyo.Constraint(\n        warehouses,\n        rule=lambda mdl, i: sum(mdl.x[i, j] for j in stores) == supply[i],\n    )\n    model.demand_con = pyo.Constraint(\n        stores,\n        rule=lambda mdl, j: sum(mdl.x[i, j] for i in warehouses) == demand[j],\n    )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4818,
+ "output_tokens": 1715,
+ "thinking_tokens": 1398
+}

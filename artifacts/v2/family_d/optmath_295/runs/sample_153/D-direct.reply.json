@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_153",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    cost = params[\"cost\"]\n    num_assignments = params[\"num_assignments\"]\n    peak_capacity = params[\"peak_capacity\"]\n    amino_acid_capacity = params[\"amino_acid_capacity\"]\n\n    n_peaks = len(cost)\n    n_aminos = len(cost[0]) if n_peaks > 0 else 0\n\n    model = pyo.ConcreteModel()\n    model.peaks = pyo.RangeSet(0, n_peaks - 1)\n    model.aminos = pyo.RangeSet(0, n_aminos - 1)\n\n    model.x = pyo.Var(model.peaks, model.aminos, domain=pyo.Binary)\n\n    def objective_rule(mdl):\n        return sum(cost[p][a] * mdl.x[p, a] for p in mdl.peaks for a in mdl.aminos)\n\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def peak_limit_rule(mdl, p):\n        return sum(mdl.x[p, a] for a in mdl.aminos) <= peak_capacity\n\n    model.peak_limit = pyo.Constraint(model.peaks, rule=peak_limit_rule)\n\n    def amino_limit_rule(mdl, a):\n        return sum(mdl.x[p, a] for p in mdl.peaks) <= amino_acid_capacity\n\n    model.amino_limit = pyo.Constraint(model.aminos, rule=amino_limit_rule)\n\n    def cardinality_rule(mdl):\n        return sum(mdl.x[p, a] for p in mdl.peaks for a in mdl.aminos) == num_assignments\n\n    model.cardinality = pyo.Constraint(rule=cardinality_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4364,
+ "output_tokens": 3438,
+ "thinking_tokens": 2933
+}

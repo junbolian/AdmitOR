@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_98",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    products = [0, 1, 2]\n    months = [0, 1, 2, 3, 4, 5]\n\n    demand = params[\"demand\"]\n    production_cost = params[\"production_cost\"]\n    setup_cost = params[\"setup_cost\"]\n    holding_cost = params[\"holding_cost\"]\n    capacity = params[\"capacity\"]\n    capacity_consumption = params[\"capacity_consumption\"]\n\n    model.production = pyo.Var(products, months, domain=pyo.NonNegativeReals)\n    model.setup_flag = pyo.Var(products, months, domain=pyo.Binary)\n    model.inventory = pyo.Var(products, months, domain=pyo.NonNegativeReals)\n\n    def objective_rule(mod):\n        return sum(\n            production_cost[p][t] * mod.production[p, t]\n            + setup_cost[p][t] * mod.setup_flag[p, t]\n            + holding_cost[p] * mod.inventory[p, t]\n            for p in products\n            for t in months\n        )\n\n    model.total_cost = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def balance_rule(mod, p, t):\n        if t == 0:\n            return mod.inventory[p, t] == mod.production[p, t] - demand[p][t]\n        return mod.inventory[p, t] == mod.inventory[p, t - 1] + mod.production[p, t] - demand[p][t]\n\n    model.balance = pyo.Constraint(products, months, rule=balance_rule)\n\n    def setup_link_rule(mod, p, t):\n        remaining_demand = sum(demand[p][k] for k in range(t, 6))\n        return mod.production[p, t] <= remaining_demand * mod.setup_flag[p, t]\n\n    model.setup_link = pyo.Constraint(products, months, rule=setup_link_rule)\n\n    def capacity_rule(mod, t):\n        return sum(capacity_consumption[p] * mod.production[p, t] for p in products) <= capacity[t]\n\n    model.resource_capacity = pyo.Constraint(months, rule=capacity_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.total_cost))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4310,
+ "output_tokens": 7508,
+ "thinking_tokens": 6868
+}

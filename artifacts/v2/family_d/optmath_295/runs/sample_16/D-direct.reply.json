@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_16",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n    model = pyo.ConcreteModel()\n    model.origins = pyo.RangeSet(0, 7)\n    model.dests = pyo.RangeSet(0, 7)\n    def upper_bound(i, j):\n        if (i, j) in capacity:\n            return capacity[(i, j)]\n        return min(supply[i], demand[j])\n    model.flow = pyo.Var(model.origins, model.dests, domain=pyo.NonNegativeReals)\n    def cap_constraint(m, i, j):\n        return m.flow[i, j] <= upper_bound(i, j)\n    model.capacity_limit = pyo.Constraint(model.origins, model.dests, rule=cap_constraint)\n    def supply_constraint(m, i):\n        return sum(m.flow[i, j] for j in m.dests) == supply[i]\n    model.supply_limit = pyo.Constraint(model.origins, rule=supply_constraint)\n    def demand_constraint(m, j):\n        return sum(m.flow[i, j] for i in m.origins) == demand[j]\n    model.demand_limit = pyo.Constraint(model.dests, rule=demand_constraint)\n    def total_cost(m):\n        return sum(cost[i][j] * m.flow[i, j] for i in m.origins for j in m.dests)\n    model.obj = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 5082,
+ "output_tokens": 11016,
+ "thinking_tokens": 10529
+}

@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_1706",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    fixed_cost = params[\"fixed_cost\"]\n    variable_cost = params[\"variable_cost\"]\n    min_production = params[\"min_production\"]\n    max_production = params[\"max_production\"]\n    demand = params[\"demand\"]\n\n    n_factories = len(fixed_cost)\n    n_months = len(demand)\n\n    model = pyo.ConcreteModel()\n    model.F = pyo.RangeSet(0, n_factories - 1)\n    model.T = pyo.RangeSet(0, n_months - 1)\n\n    model.run = pyo.Var(model.F, model.T, domain=pyo.Binary)\n    model.prod = pyo.Var(model.F, model.T, domain=pyo.NonNegativeReals)\n\n    def min_prod_rule(mdl, f, t):\n        return mdl.prod[f, t] >= min_production[f] * mdl.run[f, t]\n    model.min_prod = pyo.Constraint(model.F, model.T, rule=min_prod_rule)\n\n    def max_prod_rule(mdl, f, t):\n        return mdl.prod[f, t] <= max_production[f] * mdl.run[f, t]\n    model.max_prod = pyo.Constraint(model.F, model.T, rule=max_prod_rule)\n\n    def demand_rule(mdl, t):\n        return sum(mdl.prod[f, t] for f in mdl.F) >= demand[t]\n    model.meet_demand = pyo.Constraint(model.T, rule=demand_rule)\n\n    def total_cost_rule(mdl):\n        return sum(\n            fixed_cost[f] * mdl.run[f, t] + variable_cost[f] * mdl.prod[f, t]\n            for f in mdl.F for t in mdl.T\n        )\n    model.obj = pyo.Objective(rule=total_cost_rule, sense=pyo.minimize)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 4406,
+ "output_tokens": 2905,
+ "thinking_tokens": 2351
+}

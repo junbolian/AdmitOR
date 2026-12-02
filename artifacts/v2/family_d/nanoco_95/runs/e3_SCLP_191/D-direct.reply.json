@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_95",
+ "sample_id": "e3_SCLP_191",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    establishment_costs = params[\"establishment_costs\"]\n    coverage_radius = params[\"coverage_radius\"]\n    distance_matrix = params[\"distance_matrix\"]\n    num_zones = len(distance_matrix)\n    num_candidates = len(establishment_costs)\n    model = pyo.ConcreteModel()\n    model.J = pyo.RangeSet(0, num_candidates - 1)\n    model.y = pyo.Var(model.J, domain=pyo.Binary)\n    model.obj = pyo.Objective(\n        expr=sum(establishment_costs[j] * model.y[j] for j in model.J),\n        sense=pyo.minimize,\n    )\n    model.cover = pyo.ConstraintList()\n    for i in range(num_zones):\n        model.cover.add(\n            sum(\n                model.y[j]\n                for j in range(num_candidates)\n                if distance_matrix[i][j] <= coverage_radius\n            )\n            >= 1\n        )\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 5401,
+ "output_tokens": 2698,
+ "thinking_tokens": 2370
+}

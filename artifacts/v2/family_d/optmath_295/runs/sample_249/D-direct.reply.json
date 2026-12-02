@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_249",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    model = pyo.ConcreteModel()\n    model.cities = pyo.Set(initialize=[0, 1, 2, 3])\n    model.products = pyo.Set(initialize=[0, 1])\n    model.arcs = pyo.Set(\n        initialize=[(i, j) for i in model.cities for j in model.cities if i != j],\n        dimen=2,\n    )\n\n    cap = {}\n    for i in model.cities:\n        for j in model.cities:\n            if i != j:\n                cap[(i, j, 0)] = params[f\"product0_capacity_{i}{j}\"]\n                cap[(i, j, 1)] = params[f\"product1_capacity_{i}{j}\"]\n\n    net = {}\n    for c in model.cities:\n        for p in model.products:\n            net[(c, p)] = params[f\"net_flow_{c}_product{p}\"]\n\n    model.x = pyo.Var(model.arcs, model.products, domain=pyo.NonNegativeReals)\n\n    tc = params[\"transport_cost\"]\n    model.obj = pyo.Objective(\n        expr=tc * sum(model.x[i, j, p] for (i, j) in model.arcs for p in model.products),\n        sense=pyo.minimize,\n    )\n\n    jc = params[\"joint_capacity\"]\n\n    def joint_rule(mod, i, j):\n        return sum(mod.x[i, j, p] for p in mod.products) <= jc\n\n    model.joint = pyo.Constraint(model.arcs, rule=joint_rule)\n\n    def pcap_rule(mod, i, j, p):\n        return mod.x[i, j, p] <= cap[(i, j, p)]\n\n    model.pcap = pyo.Constraint(model.arcs, model.products, rule=pcap_rule)\n\n    def balance_rule(mod, c, p):\n        outflow = sum(mod.x[c, j, p] for j in mod.cities if j != c)\n        inflow = sum(mod.x[i, c, p] for i in mod.cities if i != c)\n        return outflow - inflow == net[(c, p)]\n\n    model.balance = pyo.Constraint(model.cities, model.products, rule=balance_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.obj))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n```",
+ "input_tokens": 5731,
+ "output_tokens": 5047,
+ "thinking_tokens": 4406
+}

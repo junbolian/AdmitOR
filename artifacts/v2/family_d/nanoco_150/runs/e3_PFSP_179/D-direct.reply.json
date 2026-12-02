@@ -1,0 +1,13 @@
+{
+ "set": "nanoco_150",
+ "sample_id": "e3_PFSP_179",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    pt = params[\"processing_times\"]\n    n_jobs = len(pt)\n    n_stages = len(pt[0])\n    jobs = range(n_jobs)\n    stages = range(n_stages)\n    positions = range(n_jobs)\n\n    model = pyo.ConcreteModel()\n    model.x = pyo.Var(jobs, positions, domain=pyo.Binary)\n    model.C = pyo.Var(positions, stages, domain=pyo.NonNegativeReals)\n\n    def one_job_per_pos_rule(mdl, k):\n        return sum(mdl.x[j, k] for j in jobs) == 1\n    model.one_job_per_pos = pyo.Constraint(positions, rule=one_job_per_pos_rule)\n\n    def one_pos_per_job_rule(mdl, j):\n        return sum(mdl.x[j, k] for k in positions) == 1\n    model.one_pos_per_job = pyo.Constraint(jobs, rule=one_pos_per_job_rule)\n\n    def machine_precedence_rule(mdl, k, s):\n        ptime = sum(pt[j][s] * mdl.x[j, k] for j in jobs)\n        if k == 0:\n            return mdl.C[k, s] >= ptime\n        else:\n            return mdl.C[k, s] >= mdl.C[k - 1, s] + ptime\n    model.machine_precedence = pyo.Constraint(positions, stages, rule=machine_precedence_rule)\n\n    def job_precedence_rule(mdl, k, s):\n        ptime = sum(pt[j][s] * mdl.x[j, k] for j in jobs)\n        return mdl.C[k, s] >= mdl.C[k, s - 1] + ptime\n    model.job_precedence = pyo.Constraint(positions, range(1, n_stages), rule=job_precedence_rule)\n\n    model.makespan = pyo.Objective(expr=model.C[n_jobs - 1, n_stages - 1], sense=pyo.minimize)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.makespan))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except ValueError:\n        return {\"objective\": None, \"status\": \"infeasible\"}\n```",
+ "input_tokens": 4007,
+ "output_tokens": 7853,
+ "thinking_tokens": 7251
+}

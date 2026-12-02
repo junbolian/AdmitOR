@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_99",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    net_demand = params[\"net_demand\"]\n    fixed_cost = params[\"fixed_cost\"]\n    variable_cost = params[\"variable_cost\"]\n    capacity = params[\"capacity\"]\n    num_nodes = params[\"num_nodes\"]\n\n    nodes = list(range(num_nodes))\n    arcs = [(i, j) for i in nodes for j in nodes if i != j]\n    arc_idx = {arc: k for k, arc in enumerate(arcs)}\n\n    model = pyo.ConcreteModel()\n    model.arcs = pyo.Set(initialize=arcs, dimen=2)\n    model.y = pyo.Var(model.arcs, domain=pyo.Binary)\n    model.x = pyo.Var(model.arcs, domain=pyo.NonNegativeReals)\n\n    def obj_rule(m):\n        return sum(\n            fixed_cost[arc_idx[a]] * m.y[a] + variable_cost[arc_idx[a]] * m.x[a]\n            for a in arcs\n        )\n\n    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.minimize)\n\n    def cap_rule(m, i, j):\n        k = arc_idx[(i, j)]\n        return m.x[i, j] <= capacity[k] * m.y[i, j]\n\n    model.cap = pyo.Constraint(model.arcs, rule=cap_rule)\n\n    def balance_rule(m, n):\n        inflow = sum(m.x[i, n] for i in nodes if i != n)\n        outflow = sum(m.x[n, j] for j in nodes if j != n)\n        return inflow - outflow == net_demand[n]\n\n    model.balance = pyo.Constraint(nodes, rule=balance_rule)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.obj))\n    except Exception:\n        return {\"objective\": None, \"status\": \"failed\"}\n    return {\"objective\": obj_val, \"status\": \"optimal\"}\n```",
+ "input_tokens": 4632,
+ "output_tokens": 2761,
+ "thinking_tokens": 2247
+}

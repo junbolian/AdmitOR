@@ -1,0 +1,13 @@
+{
+ "set": "optmath_200",
+ "sample_id": "conf_159915",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    supply = params[\"supply\"]\n    demand = params[\"demand\"]\n    cost = params[\"cost\"]\n    capacity = params[\"capacity\"]\n\n    n_origins = len(supply)\n    n_dests = len(demand)\n\n    model = pyo.ConcreteModel()\n    model.I = pyo.RangeSet(0, n_origins - 1)\n    model.J = pyo.RangeSet(0, n_dests - 1)\n\n    model.x = pyo.Var(model.I, model.J, domain=pyo.NonNegativeReals)\n\n    def objective_rule(mdl):\n        return sum(cost[i][j] * mdl.x[i, j] for i in mdl.I for j in mdl.J)\n    model.objective = pyo.Objective(rule=objective_rule, sense=pyo.minimize)\n\n    def supply_rule(mdl, i):\n        return sum(mdl.x[i, j] for j in mdl.J) <= supply[i]\n    model.supply_limit = pyo.Constraint(model.I, rule=supply_rule)\n\n    def demand_rule(mdl, j):\n        return sum(mdl.x[i, j] for i in mdl.I) >= demand[j]\n    model.demand_req = pyo.Constraint(model.J, rule=demand_rule)\n\n    def capacity_rule(mdl, i, j):\n        return mdl.x[i, j] <= capacity[i][j]\n    model.arc_capacity = pyo.Constraint(model.I, model.J, rule=capacity_rule)\n\n    Highs().solve(model)\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {'objective': obj_val, 'status': 'optimal'}\n    except Exception:\n        return {'objective': None, 'status': 'infeasible'}\n```",
+ "input_tokens": 5534,
+ "output_tokens": 2254,
+ "thinking_tokens": 1789
+}

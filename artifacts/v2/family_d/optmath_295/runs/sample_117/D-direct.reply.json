@@ -1,0 +1,13 @@
+{
+ "set": "optmath_295",
+ "sample_id": "sample_117",
+ "family": "D",
+ "call": "program",
+ "model": "grok-4.7",
+ "response_model": "grok-4.7",
+ "finish_reason": "stop",
+ "reply": "```python\nimport pyomo.environ as pyo\nfrom pyomo.contrib.appsi.solvers.highs import Highs\n\ndef solve(params):\n    availability = params[\"availability\"]\n    project_requirement = params[\"project_requirement\"]\n    assignment_cost = params[\"assignment_cost\"]\n    per_project_limit = params[\"per_project_limit\"]\n\n    model = pyo.ConcreteModel()\n    model.persons = pyo.RangeSet(0, 6)\n    model.projects = pyo.RangeSet(0, 6)\n\n    model.hours = pyo.Var(model.persons, model.projects, domain=pyo.NonNegativeReals)\n\n    def total_cost(m):\n        return sum(\n            assignment_cost[i][j] * m.hours[i, j]\n            for i in m.persons\n            for j in m.projects\n        )\n    model.objective = pyo.Objective(rule=total_cost, sense=pyo.minimize)\n\n    def person_availability(m, i):\n        return sum(m.hours[i, j] for j in m.projects) <= availability[i]\n    model.availability_con = pyo.Constraint(model.persons, rule=person_availability)\n\n    def project_demand(m, j):\n        return sum(m.hours[i, j] for i in m.persons) >= project_requirement[j]\n    model.requirement_con = pyo.Constraint(model.projects, rule=project_demand)\n\n    def hour_cap(m, i, j):\n        return m.hours[i, j] <= per_project_limit[i][j]\n    model.limit_con = pyo.Constraint(model.persons, model.projects, rule=hour_cap)\n\n    Highs().solve(model)\n\n    try:\n        obj_val = float(pyo.value(model.objective))\n        return {\"objective\": obj_val, \"status\": \"optimal\"}\n    except Exception:\n        return {\"objective\": None, \"status\": \"infeasible or failed\"}\n```",
+ "input_tokens": 5290,
+ "output_tokens": 2515,
+ "thinking_tokens": 2046
+}
