@@ -1,0 +1,101 @@
+set,sample_id,rank,verdict,note
+optmath_295,sample_299,0,ok,maximum coverage with budget; cover<=sum of built towers; data as stated
+optmath_295,sample_86,1,ok,fleet assignment; one trip of plane 1 covers 19 passengers at cost 5
+optmath_295,sample_169,2,ok,0-1 knapsack as stated
+optmath_295,sample_246,3,ok,bipartite matching on stated preferences; maximum 3 checked by hand
+optmath_200,conf_17374,0,ok,set multicover with stated costs and requirements
+optmath_200,conf_64300,1,ok,bipartite matching; maximum 6 checked by hand
+optmath_200,conf_75984,2,ok,production with fixed cost and minimum and maximum output per operating factory
+nanoco_150,e3_Unbalanced_LAP_easy_232,0,ok,linear assignment with perfect matching as stated
+nanoco_150,e3_GCP_85,1,ok,graph coloring on the listed pairs
+nanoco_95,e3_GCP_84,0,ok,graph coloring on the 25 listed adjacencies (edge list in the program equals the text)
+optmath_295,sample_293,4,ok,balanced transportation with equality supply and demand
+optmath_295,sample_42,5,ok,two-product transportation with joint arc capacities
+optmath_295,sample_41,6,ok,production and inventory plan; final inventory written as >= target which gives the same optimum because inventory is costly
+optmath_295,sample_71,7,ok,capacitated facility location
+optmath_200,conf_167866,3,ok_text_incomplete,"text states two of the 72 arc limits and refers to ""the data"" for the rest; the value is the optimum under the stated limits and equals the label; flagged by B and C"
+optmath_200,conf_57400,4,ok,two-product network flow; checked by hand (15 + 10)
+optmath_200,conf_70101,5,ok,dispersion with ordered pair scores; enumerated all ten pairs by hand (pair 1-2 gives 36)
+nanoco_150,e3_UFLP_230,2,ok,uncapacitated facility location on the stated distance matrix
+nanoco_150,e3_BM_easy_28,3,ok,b-matching on the 20 listed links
+nanoco_95,e3_VBP_237,1,ok,two-dimensional vector bin packing
+optmath_295,sample_275,8,ok,set cover; the coverage lists written in the program equal the 36 lists of the text
+optmath_295,sample_273,9,ok,maximum matching on stated preferences; a matching of all eight participants exists (checked by hand)
+optmath_295,sample_112,10,ok,dispersion with ordered pair distances; enumerated the triples by hand (nodes 0 2 4 give 91)
+optmath_295,sample_53,11,ok,balanced transportation
+optmath_200,conf_18260,6,ok,set cover; the lists in the program equal the 36 lists of the text (automatic comparison)
+optmath_200,conf_1706,7,ok,factory scheduling with run decisions and production bounds
+optmath_200,conf_175940,8,ok,factory scheduling with activation and production bounds
+optmath_200,conf_103868,9,ok,shortest path as unit flow; the direct arc costs 10
+nanoco_150,e3_MCMF_easy_133,4,ok,maximum flow first and minimum cost at that flow second; two solves in this order
+nanoco_150,e3_LBAP_easy_98,5,ok,bottleneck assignment with perfect matching
+nanoco_95,e3_BM_easy_29,2,ok,b-matching on the 17 listed corridors
+optmath_295,sample_34,12,ok,maximum coverage under a budget; coverage lists equal the text (automatic comparison)
+optmath_295,sample_66,13,ok,factory scheduling with activation and production bounds
+optmath_295,sample_259,14,ok,linear production plan; the value is the optimum with the coefficients as printed (0.1111 hours) and the label differs in the fifth digit because it was computed before rounding
+optmath_295,sample_155,15,ok,set cover; lists equal the text (automatic comparison)
+optmath_295,sample_10,16,ok,shortest path as unit flow; the direct arc costs 12
+optmath_295,sample_238,17,ok,diet linear program with lower and upper nutrient bounds
+optmath_295,sample_291,18,ok,profit maximization with demand equalities; checked by hand (8*23 + 10*20)
+optmath_295,sample_152,19,ok,traveling salesman with position variables
+optmath_200,conf_98168,10,ok_text_incomplete,assignment of two peaks; the text gives two restrictions and says that similar ones apply; the value is the optimum under the stated restrictions (checked by hand: 0.3229 + 0.3448) and equals the label
+optmath_200,conf_119034,11,ok,integer aircraft assignment with availability and route demand
+optmath_200,conf_168270,12,ok,integer cutting-pattern selection
+optmath_200,conf_110769,13,ok,factory scheduling with run decisions and production bounds
+optmath_200,conf_138902,14,ok,bin packing; total weight 217 needs three bins
+optmath_200,conf_18747,15,ok,traveling salesman with position variables
+nanoco_150,e3_LBAP_easy_96,6,ok,bottleneck assignment with perfect matching
+nanoco_150,e3_GAP_easy_75,7,ok,generalized assignment with crew capacities
+nanoco_150,e3_DCMST_61,8,ok,spanning tree with degree at most 4; connectivity by a single-commodity flow
+nanoco_150,e3_VBP_238,9,ok,two-dimensional vector bin packing
+nanoco_150,e3_MBM_easy_109,10,ok,maximum bipartite matching; the 15 pairs in the program equal the text (compared by hand)
+nanoco_150,e3_MCP_140,11,ok,interval assignment with conflict pairs; robots 2 3 5 conflict pairwise and need 6 time units
+nanoco_95,e3_CSP_56,4,ok,cutting stock over all feasible patterns; total length 282 needs three bars and the pattern 18+20+56 fits
+nanoco_95,e3_TSPPD_easy_220,5,ok,tour with pickup before delivery through position variables
+nanoco_95,e3_TP_easy_207,6,ok,capacitated transportation with equality supply and demand
+nanoco_95,e3_MBM_easy_106,3,ok,maximum bipartite matching; the 13 pairs in the program equal the text (compared by hand)
+optmath_295,sample_239,20,ok,knapsack with three items; enumerated by hand (items 1 and 2)
+optmath_295,sample_266,21,ok,production and inventory plan with a drill outage in period 2
+optmath_295,sample_14,22,ok,production and inventory plan with a borer outage in period 0
+optmath_295,sample_222,23,ok,knapsack with 11 items
+optmath_295,sample_163,24,ok_text_inconsistent,dispersion; the text lists 20 ordered pair values and its worked example counts each unordered pair once; the certificate sums all listed values of selected pairs as the label does (flagged by C)
+optmath_295,sample_29,25,ok,capacitated facility location
+optmath_200,conf_166882,16,ok_text_inconsistent,dispersion; the text lists 20 ordered pair values and its worked example counts each unordered pair once; the certificate sums all listed values of selected pairs as the label does
+optmath_200,conf_6564,17,ok,capacitated transportation
+optmath_200,conf_55388,18,ok,shortest path as unit flow; the direct arc costs 10
+optmath_200,conf_40128,19,ok,linear production plan; the value is the optimum with the coefficients as printed and the label differs in the sixth digit because it was computed before rounding
+optmath_200,conf_165033,20,ok,knapsack with 12 items
+optmath_200,conf_177653,21,ok,factory scheduling with run decisions and production bounds
+nanoco_150,e3_MF_easy_143,12,ok,maximum flow on the 17 listed pipelines
+nanoco_150,e3_JSSP_94,13,ok,job shop with three jobs and three machines; disjunctive constraints per machine
+nanoco_150,e3_MCC_easy_116,15,ok,minimum-cost circulation with lower and upper arc bounds
+nanoco_95,e3_GCP_83,7,ok,graph coloring on the 11 listed pairs
+nanoco_95,e3_MLSTP_155,8,ok,spanning tree with the maximum number of leaves on the 30 listed edges; connectivity by a single-commodity flow
+nanoco_150,e3_MBM_easy_110,14,ok,maximum bipartite matching; the 11 pairs in the program equal the text (compared by hand)
+optmath_295,sample_251,26,ok,integer package sales under leg capacities; leg lists equal the text (automatic comparison)
+optmath_295,sample_272,27,ok,maximum coverage under a budget; coverage lists equal the text (automatic comparison)
+optmath_295,sample_191,28,ok,factory scheduling with run decisions and production bounds
+optmath_295,sample_274,29,ok,integer package sales under leg capacities; leg lists equal the text (automatic comparison)
+optmath_295,sample_82,30,ok,capacitated transportation
+optmath_295,sample_221,31,ok,shortest path as unit flow
+optmath_295,sample_56,32,ok,contract allocation with minimum delivery and at least two producers per contract
+optmath_295,sample_85,33,ok,maximum matching on stated preferences; five participants have a preference and all five are matched
+optmath_295,sample_146,34,ok,capacitated transportation
+optmath_295,sample_89,35,ok,transportation with supply limits and demand equalities
+optmath_295,sample_105,36,ok,integer package sales under 20 leg capacities; leg lists equal the text (automatic comparison)
+optmath_295,sample_54,37,ok,balanced transportation
+optmath_295,sample_63,38,ok,maximum matching; only two participants have a preference
+optmath_295,sample_181,39,ok,traveling salesman with position variables; the tour 0-3-4-2-1-0 costs 1408
+optmath_200,conf_20949,22,ok,factory scheduling with run decisions and production bounds
+optmath_200,conf_40822,23,ok,maximum matching; two participants want the same car and one other has a preference (flagged by C)
+optmath_200,conf_852,24,ok,maximum matching; six participants have a preference and all six are matched (preferences in the program equal the text)
+optmath_200,conf_122877,25,ok,employee-project hours with equality totals and pair limits
+optmath_200,conf_8343,26,ok,capacitated transportation
+optmath_200,conf_37513,27,ok,plane deployment; one plane of type 0 covers the stated demand at cost 6 (flagged by B and C)
+nanoco_150,e3_GCP_81,16,ok,graph coloring on the listed overlaps (flagged by B and C)
+nanoco_150,e3_VBP_239,17,ok,two-dimensional vector bin packing
+nanoco_150,e3_Unbalanced_LAP_easy_234,18,ok,linear assignment with perfect matching
+nanoco_150,e3_BM_easy_26,19,ok,b-matching on the 17 listed links
+nanoco_95,e3_MultiCF_easy_168,9,ok,two-commodity minimum-cost flow with shared arc capacities
+nanoco_95,e3_TSP_easy_215,10,ok,traveling salesman with position variables
+nanoco_95,e3_BPP_33,11,ok,bin packing; total size 342 needs four blocks
