@@ -81,10 +81,29 @@ Coverage / label precision ± binomial standard error.
 | Three families, verified | 0.681 / 0.930 ± 0.018 | 0.730 / 0.925 ± 0.022 | 0.673 / 0.980 ± 0.014 | 0.716 / 0.926 ± 0.032 |
 
 Family A is DeepSeek-V4-Flash (it also extracts the data), family B is GPT-6.1 Sol, and family C is
-Claude Sonnet 5.5. Family D, Grok 4.7, is used only in the comparison of family combinations. Label precision understates the precision of the certifier here, because most
+Claude Sonnet 5.5. Label precision understates the precision of the certifier here, because most
 remaining label misses are benchmark defects (see the [audit](artifacts/v2/audit/AUDIT.md)).
 
 ![Outcome of data verification per set](figures/fig2_verification_outcome.png)
+
+### Combinations with a fourth family
+
+The certifier uses families A, B, and C. To test whether the results depend on this choice, a fourth
+family, D (Grok 4.7), writes one program per problem with the prompt of family A. The table gives
+every combination of three families and the agreement of all four over the 740 problems.
+
+| Families | Coverage | Label precision | Data errors | Shared modeling errors | Precision after verification |
+|---|---:|---:|---:|---:|---:|
+| A, B, C | 0.793 | 0.893 ± 0.013 | 5.1% | 0 | 0.938 ± 0.011 |
+| A, B, D | 0.795 | 0.895 ± 0.013 | 4.9% | 0 | 0.938 ± 0.011 |
+| A, C, D | 0.796 | 0.893 ± 0.013 | 5.1% | 0 | 0.938 ± 0.011 |
+| B, C, D | 0.904 | 0.876 ± 0.013 | 5.2% | 2 | 0.921 ± 0.011 |
+| A, B, C, D | 0.785 | 0.895 ± 0.013 | 5.0% | 0 | 0.939 ± 0.011 |
+
+Data errors are a share of the certificates, and shared modeling errors are a count. The share of data
+errors is nearly the same in every combination, because all programs read the same extracted data. The
+combinations that contain family A have no shared modeling error, and the combination of B, C, and D
+has two (`artifacts/v2/family_d/tables/`).
 
 ### Human-written texts
 
